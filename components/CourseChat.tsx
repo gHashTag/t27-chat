@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LADDER } from '../lib/courseLadder.generated'
 import * as G from '../lib/courseChat.gen'
 import { EV, loadSnap, step } from '../lib/ecsmHudApp'
+import { chatConfig } from '../src/config'
 import { CourseChatComposer } from './CourseChatComposer'
 import ChatAgentStrip from './ChatAgentStrip'
 
@@ -165,7 +166,7 @@ async function call(ctx: LiveCtx, ckey: string | undefined, extra: Record<string
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; ctl.abort() }, G.CHAT_TIMEOUT_MS)
   try {
-    const r = await fetch(LADDER.renderBase + G.CHAT_ROUTE, {
+    const r = await fetch(chatConfig.apiBase + G.CHAT_ROUTE, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: ctl.signal,
@@ -188,7 +189,7 @@ async function callStream(ctx: LiveCtx, ckey: string | undefined, extra: Record<
   let timedOut = false
   const timer = setTimeout(() => { timedOut = true; ctl.abort() }, G.CHAT_TIMEOUT_MS)
   try {
-    const r = await fetch(LADDER.renderBase + G.CHAT_ROUTE, {
+    const r = await fetch(chatConfig.apiBase + G.CHAT_ROUTE, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: ctl.signal,

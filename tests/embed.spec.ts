@@ -1,12 +1,7 @@
 import { test, expect } from '@playwright/test'
 
-// Host page with the chat iframe — the exact integration contract the hosts use.
-const HOST = `data:text/html,${encodeURIComponent(`
-  <!doctype html><html><body style="margin:0">
-  <iframe id="chat" style="width:340px;height:520px;border:0"
-    src="http://127.0.0.1:5273/embed.html?v=blackglass2&bg=1&lang=ru#/course-chat?course=vibecoding&lessonNo=1"></iframe>
-  </body></html>
-`)}`
+// The host page (same origin) with the chat iframe — the exact contract hosts use.
+const HOST = 'http://127.0.0.1:5273/host.html'
 
 test('chat mounts inside the iframe: input, footer, no console errors', async ({ page }) => {
   const errors: string[] = []
@@ -16,7 +11,7 @@ test('chat mounts inside the iframe: input, footer, no console errors', async ({
   await page.goto(HOST)
   const chat = page.frameLocator('#chat')
 
-  // The chat boots: header message + composer + footer controls.
+  // The chat boots: message log + composer + footer controls.
   await expect(chat.locator('.cc-log')).toBeVisible({ timeout: 15_000 })
   await expect(chat.locator('.cc-form')).toBeVisible()
   await expect(chat.locator('textarea, .cc-in')).toBeVisible()
@@ -32,12 +27,6 @@ test('chat mounts inside the iframe: input, footer, no console errors', async ({
 
 test('host contract: chat posts t27-chat:ready to the parent', async ({ page }) => {
   await page.goto(HOST)
-  const ready = await page.evaluate(
-    () => new Promise((resolve) => {
-      window.addEventListener('message', (e) => {
-        if (e.data && e.data.type === 't27-chat:ready') resolve(e.data)
-      })
-    })
-  )
-  expect(ready).toMatchObject({ type: 't27-chat:ready' })
+  const ready = await page.waitForFunction(() => (window as any).__ready, null, { timeout: 15_000 })
+  expect(await ready.jsonValue()).toMatchObject({ type: 't27-chat:ready' })
 })
