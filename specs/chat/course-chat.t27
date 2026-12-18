@@ -72,10 +72,11 @@ pub const CHAT_PAID_FALLBACK : u32 = 0;
 ;   X = header main menu (.top .rail) -- CHAT_CTX_HEADERS index, Courses = 1
 ;   Y = left course menu (.x / #s-lessons) -- 1 + index in CHAT_COURSES
 ;   Z = bottom lesson rail (.zr) -- 1-based lesson number 1..27
-; Chip text is "X<no> Y<no> Z<no>". A 0 coordinate means "no chip": unknown header (X),
-; unknown course (Y), or no lesson open (Z). The chip stays letters and digits on purpose:
-; gen-ts re-encodes UTF-8 today, so the words of this module cannot travel through it
-; unchanged. CHAT_CTX_COURSE_NO keeps vibecoding's Y (=12) for older tests and copy.
+; Owner 2026-12-18: coordinates (X<no> Y<no> Z<no>) are INTERNAL navigation only --
+; the chip the reader sees shows the lesson in words ("Урок N · title" / "Lesson N · title").
+; Coordinates still travel inside the prompt body for the backend; they never render.
+; A 0 coordinate means "no chip": unknown header (X), unknown course (Y), or no lesson
+; open (Z). CHAT_CTX_COURSE_NO keeps vibecoding's Y (=12) for older tests and copy.
 ; CHAT_CTX_PER_MODULE stays as the course_page module width (3) for any page that still
 ; groups lessons; the HUD chat chip does not use it for X/Z.
 pub const CHAT_CTX_PER_MODULE : u32 = 3;

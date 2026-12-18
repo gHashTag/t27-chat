@@ -93,14 +93,21 @@ const ctxText = (course: string, n: number, headerSlot = 1) => {
   if (!x || !y || !z) return ''
   return `X${x} Y${y} Z${z}`
 }
+/** Owner 2026-12-18: coordinates are internal navigation -- the chip reads as
+ *  words so the reader sees which lesson they are in, not X/Y/Z. */
+const ctxWords = (n: number, title: string, lesson: string) =>
+  n > 0 ? `${t('Lesson', 'Урок')} ${n}${title ? ` · ${title}` : lesson ? ` · ${lesson}` : ''}` : ''
 
 const promptTitle = (ctx: LiveCtx) => {
-  const chip = ctxText(ctx.course, ctx.lessonNo, headerSlotFromHash(ctx.hash, ctx.course))
+  // Owner 2026-12-18: coordinates (X/Y/Z) are internal navigation and must never
+  // reach the user; the title reads as words so greetings and quotes copy it.
   const label = ctx.courseLabel || ctx.course
   const lesson = ctx.title || ctx.lesson || (ctx.lessonNo > 0 ? `lesson ${ctx.lessonNo}` : '')
-  const raw = [chip, label, lesson ? `L${String(ctx.lessonNo).padStart(2, '0')} ${lesson}` : '']
-    .filter(Boolean)
-    .join(' · ')
+  const raw = [
+    label,
+    ctx.lessonNo > 0 ? `${t('Lesson', 'Урок')} ${ctx.lessonNo}` : '',
+    lesson,
+  ].filter(Boolean).join(' · ')
   return raw.slice(0, G.CHAT_TITLE_MAX)
 }
 
@@ -351,7 +358,8 @@ export default function CourseChat(p: Props) {
   })
   const logRef = useRef<HTMLDivElement | null>(null)
   const allowed = courses.includes(liveCourse)
-  const ctx = ctxText(liveCourse, liveLessonNo, headerSlotFromHash(pageHash, liveCourse))
+  // The chip the reader sees: words, never coordinates (owner 2026-12-18).
+  const ctxLabel = ctxWords(liveLessonNo, liveTitle, liveLesson)
 
   const applyCtx = (next: Partial<LiveCtx>) => {
     const merged: LiveCtx = { ...liveRef.current, ...next }
@@ -606,7 +614,7 @@ export default function CourseChat(p: Props) {
             <img className="cc-av" src={`${import.meta.env.BASE_URL}${G.CHAT_AVATAR}`} alt="" width={G.CHAT_HEAD_AVATAR_PX} height={G.CHAT_HEAD_AVATAR_PX} />
           </button>
           <h2 className="cc-title">{t(G.CHAT_TITLE, G.CHAT_TITLE_RU)}</h2>
-          {ctx && <span key={ctx} className="cc-ctx" title={liveTitle || liveLesson || courseLabel || pageHash}>{ctx}</span>}
+          {ctxLabel && <span key={ctxLabel} className="cc-ctx" title={liveTitle || liveLesson || courseLabel || pageHash}>{ctxLabel}</span>}
           {!emb && <button type="button" className="cc-x" onClick={closeChat}>{t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)}</button>}
         </div>
         <p className="cc-hint">{t(G.CHAT_HINT, G.CHAT_HINT_RU)}</p>
@@ -635,7 +643,7 @@ export default function CourseChat(p: Props) {
         />
         {/* Agent context strip — ADDITIVE ONLY (owner, 2026-12-10): the avatar,
             send disc and composer above are FROZEN and untouched. */}
-        <ChatAgentStrip context={ctx} />
+        <ChatAgentStrip context={ctxLabel} />
       </aside>
       {!emb && (
         <button type="button" className="cc-open" aria-label={t(G.CHAT_OPEN, G.CHAT_OPEN_RU)} onClick={() => setOpen(true)}>
