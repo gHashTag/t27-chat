@@ -1,0 +1,39 @@
+name: ci
+
+# The guards that make the chat safe to embed anywhere. The 2026-12-18 outage
+# crashed the framed chat two ways (nested hook → React #321; partial deploy →
+# 404 route chunks), so every push and PR runs all of these:
+#   1. rules-of-hooks lint        — the #321 guard, before any build
+#   2. build:embed + build:lib    — both artefacts hosts consume
+#   3. check-embed               — the embed artefact is complete
+#   4. playwright                — the chat mounts inside an iframe, no console errors
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+      - name: react-hooks rules (the #321 guard)
+        run: npm run lint
+      - name: build both artefacts (embed + lib)
+        run: |
+          npm run build:embed
+          npm run build:lib
+      - name: embed completeness (the partial-copy guard)
+        run: node scripts/check-embed.mjs
+      - name: iframe regression test
+        run: npx playwright install --with-deps chromium && npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: t27-chat-test-results
+          path: test-results/
+          retention-days: 7

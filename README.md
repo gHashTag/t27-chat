@@ -22,6 +22,7 @@ npm install
 npm run dev          # preview at http://127.0.0.1:5273/embed.html?v=blackglass2&bg=1&lang=ru#/course-chat?course=vibecoding&lessonNo=1
 npm run lint         # react-hooks rules-of-hooks: error (guards the #321 class of bug)
 npm test             # Playwright: chat mounts in an iframe, no console errors
+npm run check:embed  # the built embed is complete (no partial copy)
 npm run build:embed  # dist/embed/t27-chat-embed.html + bundle for hosts
 npm run build:lib    # dist/lib/t27-chat.js for React hosts
 ```

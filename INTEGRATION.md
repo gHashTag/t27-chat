@@ -55,9 +55,12 @@ import { CourseChat } from 't27-chat'
    agent-kit molecules; nothing is imported from the host.
 4. **Backend endpoints are config, not code.** `lib/courseChat.gen.ts` reads the
    API base from the build environment; secrets never enter this repo.
-5. **Gate before merge:** `npm run lint` (react-hooks `rules-of-hooks: error`),
-   `npm test` (the iframe test in `tests/embed.spec.ts` must pass), and the
-   deploy check (file count of the served dir equals the build output).
+5. **Gate before merge:** `npm run lint` (react-hooks `rules-of-hooks: error`,
+   run locally by the lefthook pre-commit on staged files), `npm test` (the
+   iframe test in `tests/embed.spec.ts` must pass), `npm run check:embed`
+   (every asset the built embed references exists, and any served copy of
+   `dist/embed` matches it file-for-file — the partial-copy guard). All three
+   also run in CI (`.github/workflows/ci.yml`).
 
 ## What moved here (from t27-uikit-dd5ffc664, history preserved)
 
