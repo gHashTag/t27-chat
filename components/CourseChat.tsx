@@ -5,6 +5,8 @@ import { EV, loadSnap, step } from '../lib/ecsmHudApp'
 import { chatConfig } from '../src/config'
 import { CourseChatComposer } from './CourseChatComposer'
 import ChatAgentStrip from './ChatAgentStrip'
+import { ChatMarkdown } from '../lib/chatMarkdown'
+import { ChatThinking, StreamCaret, THINK_CSS } from './ChatThinking'
 
 // The helper chat beside a course (trinity#1813). The words, the numbers, the limits and the
 // styles are specs/chat/course-chat.t27, through src/lib/courseChat.gen.ts; the branching below
@@ -527,10 +529,25 @@ export default function CourseChat(p: Props) {
     const turn = sentRef.current
     sentRef.current = turn + 1
     setSent(turn + 1)
-    setStreamingText('')
-    const r = await boundReply(callStream(snap, p.ckey, { message, turn }, (token) => {
+    // The backend takes one generation at a time and answers a second
+    // concurrent request with {"ok":false,"reason":"busy"} — the 3-8s lesson
+    // answers then surfaced as a dead "try later". Retry once before saying
+    // busy: the thinking dots stay up (streamingText is '' again) so the wait
+    // is visible, and only the second busy exits to the note.
+    let retriedBusy = false
+    const streamOnce = () => boundReply(callStream(snap, p.ckey, { message, turn }, (token) => {
       if (!late) setStreamingText((prev) => (prev ?? '') + token)
     }, ctl.signal), G.CHAT_TIMEOUT_MS + 500, stopLate)
+    setStreamingText('')
+    let r = await streamOnce()
+    if (clientReason(r.reached, r.timedOut, r.status, r.answer.length) === G.REASON_BUSY && !late && !retriedBusy) {
+      retriedBusy = true
+      await new Promise((res) => setTimeout(res, 2500))
+      if (!late) {
+        setStreamingText('')
+        r = await streamOnce()
+      }
+    }
     setStreamingText(null)
     const reason = clientReason(r.reached, r.timedOut, r.status, r.answer.length)
     setLines((l) => [...l, reason === G.REASON_NONE ? { who: 'bot', text: r.answer } : { who: 'off', text: unansweredText(reason) }])
@@ -579,7 +596,7 @@ export default function CourseChat(p: Props) {
     <>
       {/* HUD iframe is ~360px wide, so CHAT_CSS_SHEET would arm the mobile FAB/clip-path
           and paint a circular avatar over Ask/Send. Embed never loads the sheet. */}
-      <style>{emb ? G.CHAT_CSS + G.CHAT_CSS_GLASS : G.CHAT_CSS + G.CHAT_CSS_SHEET + G.CHAT_CSS_MOTION + G.CHAT_CSS_GLASS}</style>
+      <style>{THINK_CSS}{emb ? G.CHAT_CSS + G.CHAT_CSS_GLASS : G.CHAT_CSS + G.CHAT_CSS_SHEET + G.CHAT_CSS_MOTION + G.CHAT_CSS_GLASS}</style>
       <aside className={emb || open ? 'cc is-open' : 'cc'} aria-label={t(G.CHAT_TITLE, G.CHAT_TITLE_RU)}>
         <div className="cc-head">
           <button type="button" className="cc-av-btn" onClick={closeChat} aria-label={t(G.CHAT_CLOSE, G.CHAT_CLOSE_RU)}>
@@ -591,8 +608,15 @@ export default function CourseChat(p: Props) {
         </div>
         <p className="cc-hint">{t(G.CHAT_HINT, G.CHAT_HINT_RU)}</p>
         <div className="cc-log" ref={logRef} role="log" aria-live="polite">
-          {lines.map((l, i) => <p key={i} className={l.who === 'you' ? 'cc-m cc-you' : l.who === 'off' ? 'cc-m cc-off' : 'cc-m'}>{l.text}</p>)}
-          {streamingText !== null && streamingText.length > 0 ? <p className="cc-m">{streamingText}</p> : null}
+          {lines.map((l, i) => l.who === 'off'
+            ? <p key={i} className="cc-m cc-off">{l.text}</p>
+            : <div key={i} className={l.who === 'you' ? 'cc-m cc-you cc-md' : 'cc-m cc-md'}>{<ChatMarkdown text={l.text} />}</div>)}
+          {/* The wait state: set streamingText to '' the moment the request is in
+              flight, so the dots show before the first token — never a dead box. */}
+          {streamingText === '' ? <ChatThinking label={t(G.CHAT_WORKING, G.CHAT_WORKING_RU)} /> : null}
+          {streamingText !== null && streamingText.length > 0
+            ? <div className="cc-m cc-md">{<ChatMarkdown text={streamingText} />}<StreamCaret /></div>
+            : null}
           {!up && why > G.REASON_NONE && lines.length === 0 ? <p className="cc-m cc-off">{offlineText(why)}</p> : null}
           {capped ? <p className="cc-m cc-off">{t(G.CHAT_OFFLINE_TURN_LIMIT, G.CHAT_OFFLINE_TURN_LIMIT_RU)}</p> : null}
         </div>
