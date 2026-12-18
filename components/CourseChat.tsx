@@ -513,9 +513,13 @@ export default function CourseChat(p: Props) {
     const ctl = new AbortController()
     let late = false
     const stopLate = () => { late = true; ctl.abort() }
+    // The dots cover the WHOLE flight, the probe included: the wait the reader
+    // perceives starts at send, not at the first token.
+    setStreamingText('')
     if (!upRef.current) {
       const gone = probeReason(await boundReply(call(snap, p.ckey, { probe: true }, ctl.signal), G.CHAT_TIMEOUT_MS + 500, stopLate))
       if (gone !== G.REASON_NONE) {
+        setStreamingText(null)
         setWhy(gone)
         setLines((l) => [...l, { who: 'off', text: unansweredText(gone) }])
         upRef.current = false
@@ -538,7 +542,6 @@ export default function CourseChat(p: Props) {
     const streamOnce = () => boundReply(callStream(snap, p.ckey, { message, turn }, (token) => {
       if (!late) setStreamingText((prev) => (prev ?? '') + token)
     }, ctl.signal), G.CHAT_TIMEOUT_MS + 500, stopLate)
-    setStreamingText('')
     let r = await streamOnce()
     if (clientReason(r.reached, r.timedOut, r.status, r.answer.length) === G.REASON_BUSY && !late && !retriedBusy) {
       retriedBusy = true
