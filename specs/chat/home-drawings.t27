@@ -26,7 +26,7 @@ pub const CALLS : [28]str = [
     "book learn course school history story read study книг учи курс школ истори чита урок",
     "network agent connect link swarm internet сет агент связ рой интернет",
     "chip computer hardware processor device technology чип компьютер желез процессор устройств технолог",
-    "code program language software app site код программ язык софт приложен сайт",
+    "code t27 trinity program language software app site код программ язык софт приложен сайт",
     "start launch begin future new запуск старт начал будущ нов",
     "love health care life heart любов здоров забот жизн сердц",
     "world country global international мир стран глобальн международ",
@@ -36,7 +36,7 @@ pub const CALLS : [28]str = [
     "fly flight airport arrive transport get полет лет аэропорт добра транспорт прил",
     "open access secret answer ключ доступ секрет ответ откры",
     "goal next step finish win цел следующ шаг финиш побед дальше",
-    "list check prepare what need bring список провер подготов нужн взять что",
+    "list check prepare need bring список провер подготов нужн",
     "compare choice better versus difference сравн выбор лучш разниц против",
     "sun weather summer energy light солнц погод лет энерг свет"
 ];
