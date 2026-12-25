@@ -1,14 +1,15 @@
 // The rules of the main page that need no browser: what a message asks for, what the site knows about it, how a deck is
 // made, changed and put into a link. Numbers and words come from specs/chat/home-chat.t27 (lib/homeChat.gen.ts).
+import { sketch, type Plan } from './homeAgent'
 import { ASK_MAX, FACTS, HEAD_MAX, NEAR, PASTE_MIN, PROMPT, SLIDES, SLIDES_MAX, SLIDES_MIN, THOUGHT_MAX, TITLE_MAX, WORDS, type Lang } from './homeChat.gen'
 
 /** One thing the site says: a lesson, an article, a result. `x` holds extra words to find it by, `p` the lesson of its drawing. */
 export type Fact = { id: string; view: string; kind: 'about' | 'lesson' | 'article' | 'result'; t: string; g: string; i: string; o?: string; x?: string; p: string }
 export type Slide = { h: string; t: string; p: string }
 export type Source = { t: string; u: string }
-export type Origin = 'model' | 'site' | 'text' | 'bare'
+export type Origin = 'model' | 'site' | 'text'
 /** slides[0] is the cover: its `t` is the title. */
-export type Deck = { v: 1; lang: Lang; from: Origin; slides: Slide[]; src: Source[] }
+export type Deck = { v: 1; lang: Lang; from: Origin; slides: Slide[]; src: Source[]; size?: string }
 
 // ---- words
 const STOP = new Set('и в во на о об обо по про для с со к ко из от до за не что как это его ее её их или то же бы а но чем кто где когда мне мы вы нам нас ты он она оно они the a an of to in on for and or is are what how about with from its it this that me my our'.split(' ')) // cyrillic-ok
@@ -20,6 +21,27 @@ const cut = (s: string, max: number) => (s.length <= max ? s : s.slice(0, max - 
 const big = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 // ---- what is asked
+// a network or a shape names a size; a size is meant only after "for", "in" or as an adjective, so a deck ABOUT TikTok stays wide
+const NETS: [string, string][] = [['9:16', 'reels?|рилс\\p{L}*|сторис|stories|story|shorts|шортс\\p{L}*|tik ?-?tok|тик-?ток\\p{L}*'], ['16:9', 'youtube|ютуб\\p{L}*'], ['4:5', 'instagram|инстаграм\\p{L}*|инст[уаы]|facebook|linkedin'], ['1:1', 'telegram|телеграм\\p{L}*|vk|вк|вконтакте'], ['2:3', 'pinterest|пинтерест\\p{L}*'], ['4:3', 'ipad|проектор\\p{L}*|projector']] // cyrillic-ok
+const SHAPES: [string, string][] = [['9:16', 'вертикальн\\p{L}*|vertical'], ['16:9', 'горизонтальн\\p{L}*|horizontal|widescreen'], ['1:1', 'квадратн\\p{L}*|square']] // cyrillic-ok
+const BEFORE = '(?:для|под|в формате|формат\\p{L}*|for|in|as)\\s+(?:the\\s+)?', EDGE = '(?![\\p{L}\\d])' // cyrillic-ok
+const RATIO = /(?:(?:в\s+)?формат\p{L}*\s+|для\s+|in\s+)?(?<![\d.:])(16[:x×]9|9[:x×]16|4[:x×]5|1[:x×]1|3[:x×]4|2[:x×]3|1\.91[:x×]1|4[:x×]3)(?!\d)/iu // cyrillic-ok
+/** The size a message asks for; `bare` takes the name of a network by itself: "TikTok" under a deck that is there. */
+export function sizeOf(s: string, bare = false): string | undefined {
+  const r = s.match(RATIO)
+  if (r) return r[1].replace(/[x×]/iu, ':')
+  for (const [id, x] of SHAPES) if (new RegExp(`(?<!\\p{L})(?:${x})${EDGE}`, 'iu').test(s)) return id
+  for (const [id, x] of NETS) if (new RegExp(`(?<!\\p{L})${bare ? `(?:${BEFORE})?` : BEFORE}(?:${x})${EDGE}`, 'iu').test(s)) return id
+  return undefined
+}
+const sizeless = (s: string) => [...NETS.map(([, x]) => BEFORE + `(?:${x})`), ...SHAPES.map(([, x]) => `(?:${x})`)].reduce((t, x) => t.replace(new RegExp(`(?<!\\p{L})${x}${EDGE}`, 'giu'), ' '), s.replace(RATIO, ' '))
+/** Words about the shape of the deck that is there: "для TikTok", "вертикально", "сделай видео". Nothing else may be asked in them. */
+export function shapeAsk(s: string): { size?: string; film: boolean } | null { // cyrillic-ok
+  if (s.length > 60 || wantsDeck(s)) return null
+  const size = sizeOf(s, true), film = /(?<!\p{L})(?:видео|ролик|mp4|video)(?!\p{L})/iu.test(s) // cyrillic-ok
+  const left = NETS.concat(SHAPES).reduce((t, [, x]) => t.replace(new RegExp(`(?<!\\p{L})(?:${BEFORE})?(?:${x})${EDGE}`, 'giu'), ' '), s.replace(RATIO, ' ')).replace(/(?<!\p{L})(?:сделай|скачай|экспорт\p{L}*|сохрани|нужн\p{L}*|теперь|а|и|в|мне|формат\p{L}*|для|под|видео|ролик|mp4|video|make|it|a|the|an|export|save|now|and|as|in|for|format|please|пожалуйста)(?!\p{L})/giu, ' ') // cyrillic-ok
+  return (size || film) && !/[\p{L}\d]/u.test(left) ? { size, film } : null
+}
 export const wantsDeck = (s: string) => /презентаци|слайд|доклад|presentation|slides?\b|\bdeck\b/iu.test(s) // cyrillic-ok
 export const isPaste = (s: string) => s.trim().length >= PASTE_MIN && sentences(s).length >= 3
 export const clampSlides = (n: number) => Math.min(SLIDES_MAX, Math.max(SLIDES_MIN, Math.round(n)))
@@ -29,7 +51,7 @@ export function countOf(s: string): number {
 }
 /** "Сделай презентацию на 5 слайдов о чипах" -> "О чипах" */
 export function topicOf(s: string): string {
-  const t = s.split('\n')[0].replace(/(?:на|из|of|with|in)?\s*\d{1,2}\s*(?:-?х\s*)?(?:слайд\p{L}*|slides?)/giu, ' ').replace(ASKED, ' ').replace(/\s+/g, ' ') // cyrillic-ok
+  const t = sizeless(s.split('\n')[0]).replace(/(?:на|из|of|with|in)?\s*\d{1,2}\s*(?:-?х\s*)?(?:слайд\p{L}*|slides?)/giu, ' ').replace(ASKED, ' ').replace(/\s+/g, ' ') // cyrillic-ok
     .replace(/^[\s:;,.–—-]+|[\s:;,–—-]+$/g, '').replace(/^(?:мне|a|an|the|на тему|по теме|о том,?|про то,?|про|on the topic of|about|on)\s+/iu, '').replace(/^[«"](.*)[»"]$/u, '$1').trim() // cyrillic-ok
   return big(cut(t || s.trim(), TITLE_MAX))
 }
@@ -70,13 +92,12 @@ export const hrefOf = (f: Fact, lang: Lang) => `/${lang}/?lesson=${f.id}#v-${f.v
 export const sourceOf = (f: Fact, lang: Lang): Source => ({ t: f.t, u: hrefOf(f, lang) })
 
 // ---- a deck
-const FALLBACK = 'trinity/what'
-/** The drawing nearest to a slide's own words, no drawing twice in a deck. */
+/** The picture a slide wears until the agent draws its own: the lesson's, when the slide is about it, else one of the set. */
 export function drawing(index: Index | null, text: string, used: Set<string>): string {
-  const f = index && find({ rows: index.rows.filter((r) => !used.has(r.f.p)), df: index.df }, text, 1)[0]
-  const p = f ? f.p : index?.rows.find((r) => !used.has(r.f.p))?.f.p ?? FALLBACK
-  used.add(p)
-  return p
+  const f = index && find({ rows: index.rows.filter((r) => r.f.p && !used.has(r.f.p)), df: index.df }, text, 1)[0]
+  if (!f) return sketch(text, used)
+  used.add(f.p)
+  return f.p
 }
 // a line of code, a path, a formula, or a line that leans on the one before it says nothing on a slide of its own
 const NOISE = /[_{}=<>\\/|]|\w\(|\bfn\b|\w\.\w{2,4}\b/, LEANS = /^(?:Он|Она|Оно|Они|Его|Её|Их|Это|Этот|Эта|Эти|Там|Поэтому|Но|И|А|It|This|That|These|They|Its|There|So|But|And|He|She)(?=[\s,])/ // cyrillic-ok
@@ -94,10 +115,10 @@ export function deckFromSite(topic: string, hits: Fact[], n: number, lang: Lang,
   const W = WORDS[lang], used = new Set<string>(), room = n - 1, tail = room >= 4 ? hits.find((f) => f.o) : undefined
   const lines = hits.map(thoughts), taken = hits.map(() => 0)
   for (let left = room - (tail ? 1 : 0), moved = true; left > 0 && moved;) { moved = false; for (let k = 0; k < hits.length && left > 0; k++) if (taken[k] < lines[k].length) { taken[k]++; left--; moved = true } }
-  const slides: Slide[] = [{ h: '', t: topic, p: hits[0].p }]
-  used.add(hits[0].p)
+  const slides: Slide[] = [{ h: '', t: topic, p: hits[0].p || sketch(topic, used) }]
+  used.add(slides[0].p)
   hits.forEach((f, k) => lines[k].slice(0, taken[k]).forEach((x, i) => {
-    const p = i === 0 && !used.has(f.p) ? f.p : drawing(index, x, used)
+    const p = i === 0 && f.p && !used.has(f.p) ? f.p : drawing(index, x, used)
     used.add(p)
     slides.push({ h: i === 0 ? head(f.t, W.kAbout) : i === 1 ? W.kPoint : W.kFact, t: thought(x), p })
   }))
@@ -118,22 +139,21 @@ export function deckFromText(text: string, n: number, lang: Lang, index: Index |
     return m ? { h: big(m[1]), t: thought(big(m[2])), p: drawing(index, x, used) } : { h: W.kPoint, t: thought(x), p: drawing(index, x, used) }
   })] }
 }
-/** Nothing is known: questions, not facts. */
-export function deckBare(topic: string, n: number, lang: Lang, index: Index | null): Deck {
-  const W = WORDS[lang], q = [W.q1, W.q2, W.q3, W.q4, W.q5, W.q6].slice(0, n - 1), used = new Set<string>()
-  return { v: 1, lang, from: 'bare', src: [], slides: [{ h: '', t: topic, p: FALLBACK }, ...q.map((t) => ({ h: W.kQuestion, t, p: drawing(index, t, used) }))] }
-}
 /** "Heading | thought" lines of the model; anything else is not a plan. */
 export function planOf(answer: string, n: number): { h: string; t: string }[] | null {
   const rows = answer.split('\n').map((x) => x.replace(/^[\s\-*•#]*(?:\d+[.)]\s*)?/, '').replace(/\*\*/g, '').trim()).map((x) => x.split(/\s*\|\s*/).filter(Boolean)).filter((x) => x.length >= 2)
     .map(([h, ...t]) => ({ h: cut(big(h.replace(/[:.]$/, '')), HEAD_MAX), t: thought(big(t.join(' '))) })).filter((x) => x.t.length > 8)
   return rows.length >= 2 ? rows.slice(0, n - 1) : null
 }
-export function deckFromPlan(topic: string, plan: { h: string; t: string }[], hits: Fact[], lang: Lang, index: Index | null): Deck {
-  const used = new Set<string>(), cover = hits[0]?.p ?? drawing(index, topic, used)
-  used.add(cover)
-  return { v: 1, lang, from: 'model', slides: [{ h: '', t: topic, p: cover }, ...plan.map((x) => ({ ...x, p: drawing(index, `${x.h} ${x.t}`, used) }))], src: hits.map((f) => sourceOf(f, lang)) }
+/** The slides the agent wrote; `keep` holds the pictures of a deck that is being changed. */
+export function deckFromPlan(topic: string, plan: Plan, src: Source[], lang: Lang, keep: Slide[] = []): Deck {
+  const used = new Set<string>(), title = cut(plan.title || topic, TITLE_MAX)
+  const was = (t: string) => keep.find((s) => s.t === t)?.p
+  return { v: 1, lang, from: 'model', src, slides: [{ h: '', t: title, p: keep[0]?.p ?? sketch(`${title} ${topic}`, used) }, ...plan.slides.slice(0, SLIDES_MAX - 1).map((x) => { const t = thought(big(x.t)); return { h: cut(big(x.h.replace(/[:.]$/, '')), HEAD_MAX), t, p: was(t) ?? sketch(`${x.h} ${x.h} ${x.t}`, used) } })] }
 }
+/** What the agent is given: the finds, best first, each with its name. */
+export const factsOf = (hits: Fact[], max: number) => { let out = ''; for (const f of hits) { const x = `${f.t}. ${f.g} ${f.i}`.replace(/\s+/g, ' ').trim(); if (out.length + x.length > max) break; out += `${x}\n` } return out }
+export const asJson = (d: Deck) => JSON.stringify({ title: d.slides[0].t, slides: d.slides.slice(1).map((s) => ({ head: s.h, text: s.t })) })
 /** The question the route gets: it takes ASK_MAX characters and no more, so the facts fill what is left. */
 export function askPlan(topic: string, hits: Fact[], n: number, lang: Lang): string {
   const base = PROMPT[lang].replace('{topic}', cut(topic, 110)).replace('{n}', String(n - 1)), room = ASK_MAX - base.length + '{facts}'.length

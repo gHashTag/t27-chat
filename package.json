@@ -27,7 +27,7 @@
     "gen:home": "node scripts/home-from-spec.mjs",
     "build:home": "node scripts/build-home.mjs",
     "test": "playwright test",
-    "test:home": "node --test tests/home-deck.test.mjs",
+    "test:home": "node --test tests/home-deck.test.mjs tests/agent-gate.test.mjs",
     "check:embed": "node scripts/check-embed.mjs"
   },
   "peerDependencies": {

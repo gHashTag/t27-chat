@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+; specs/chat/home-agent.t27 -- the agent of the main page: which models it may use, in what order, what it is told, and the
+; limits of the door it stands behind. Owner 2026-12-26: connect the agent through our ladder, AUTO and a choice of models.
+; THE LADDER. The rungs, their addresses, models and order are those of t27os-ladder (specs/ladder/ladder_chain.t27):
+; NVIDIA, then OpenCode Zen, then RealLM; Z.ai is the last, as in ladder-native. Free rungs only, never a paid one.
+; THE DOOR. The ladder itself is loopback only and stays so. server/agent-gate.py is a separate small service: it takes a
+; subject, not a prompt, so nobody can use the keys for anything but these four jobs.
+; server/gate.json and lib/homeAgent.gen.ts are made from this file by scripts/home-from-spec.mjs.
+; Cyrillic stands inside string literals only.
+
+module chat_home_agent;
+
+pub const GATE_PATH : str = "/api/agent";
+pub const PORT : u32 = 8093;
+
+; ---- the rungs, in the order of the ladder
+pub const RUNG_IDS : [4]str = ["nvidia", "zen", "reallm", "zai"];
+pub const RUNG_URLS : [4]str = [
+    "https://integrate.api.nvidia.com/v1/chat/completions",
+    "https://opencode.ai/zen/v1/chat/completions",
+    "https://reallm.reactotron.ru/v1/chat/completions",
+    "https://api.z.ai/api/coding/paas/v4/chat/completions"
+];
+; names of variables, never values; a rung with an empty name needs no key
+pub const RUNG_KEYS : [4]str = ["NVIDIA_API_KEY", "", "REAL_LM_API_KEY", "GLM_API_KEY"];
+
+; ---- the models a reader may choose; "auto" walks the rungs from the first
+pub const MODEL_IDS : [6]str = ["auto", "nvidia/nemotron-3.5-super-vl-120b-a12b", "deepseek-v4.1-flash-free", "swift15-xxs", "glm-4.7-flash", "glm-4.5-flash"];
+pub const MODEL_NAMES : [6]str = ["Auto", "Nemotron 3.5 Super", "DeepSeek V4.1 Flash", "Swift 15 XXS", "GLM 4.7 Flash", "GLM 4.5 Flash"];
+; the rung of each model; auto has the first
+pub const MODEL_RUNGS : [6]u32 = [0, 0, 1, 2, 3, 3];
+
+; ---- the limits of the door
+pub const ORIGINS : [3]str = ["https://t27.ai", "https://www.t27.ai", "https://app.t27.ai"];
+pub const PER_IP_HOUR : u32 = 60;
+pub const PER_DAY : u32 = 800;
+pub const IN_FLIGHT : u32 = 4;
+pub const BODY_MAX : u32 = 24000;
+pub const TOPIC_MAX : u32 = 6000;
+pub const FACTS_MAX : u32 = 3000;
+pub const DECK_MAX : u32 = 6000;
+pub const TOKENS_MAX : u32 = 4000;
+pub const RUNG_MS : u32 = 45000;
+pub const TOTAL_MS : u32 = 100000;
+; two refusals in a row put a rung to rest, as in ladder_breaker.t27
+pub const BREAKER_FAILS : u32 = 2;
+pub const BREAKER_MS : u32 = 60000;
+
+; ---- the four jobs. {topic} {n} {language} {facts} {deck} are filled by the door
+pub const TASKS : [4]str = ["plan", "revise", "draw", "ask"];
+pub const TELL_PLAN : str = "You write the slides of a short presentation. Subject: {topic}\n\nWrite exactly {n} slides after the cover, in {language}. Every slide says one concrete thing about the subject itself: what it is, how it goes, who it is for, what matters, what to do next. Choose the order that tells the story best. head: at most 5 words. text: one or two full sentences, at most 22 words together, ready to be shown to an audience.\nNever answer with questions to the author, placeholders or advice about making slides. Do not invent exact numbers, dates, prices, quotes or names: when you are not sure, say it without them.\nKnown facts, use them where they fit: {facts}\n\nAnswer with JSON only: {\"title\":\"title of the cover, at most 8 words\",\"slides\":[{\"head\":\"...\",\"text\":\"...\"}]}";
+pub const TELL_REVISE : str = "Here is a presentation as JSON: {deck}\n\nThe author asks: {topic}\n\nMake that change and nothing else. Keep the language of the slides unless the author asks for another. head: at most 5 words. text: at most 22 words. Between 2 and 11 slides after the cover. Do not invent exact numbers, dates, prices, quotes or names.\n\nAnswer with the whole presentation as JSON only: {\"title\":\"...\",\"slides\":[{\"head\":\"...\",\"text\":\"...\"}]}";
+pub const TELL_DRAW : str = "Draw one simple line picture for each slide of a presentation about: {topic}\nThe slides: {deck}\n\nEach picture shows the thing the slide speaks about, so that a viewer knows it at once: an object, a place or a small scene, not an abstract pattern. Rules: one <svg viewBox=\"0 0 120 80\"> for each slide, in the order of the slides; only path, line, polyline, polygon, circle, ellipse and rect; 4 to 14 shapes; no text, no transform, no style, no colours; the picture fills most of the box and its lines stay 4 units apart, because it is drawn in particles; add fill=\"solid\" to a small shape that must be filled. No logo or trade mark of anyone. All pictures differ from each other.\n\nAnswer with {n} <svg> elements and nothing else.";
+pub const TELL_ASK : str = "You are the agent of t27.ai, an open project about a language for programs and chips. Answer the reader in {language}, in at most six short sentences. Use these facts of the site when they fit: {facts}\nIf you do not know, say so. Never ask for a password or a key.\n\nThe reader: {topic}";
+pub const LANGUAGE_IDS : [2]str = ["en", "ru"];
+pub const LANGUAGE_NAMES : [2]str = ["English", "Russian"];
+pub const NO_FACTS : str = "none given";
+
+pub fn rests(fails: u32) -> bool { return fails >= BREAKER_FAILS; }
+
+test the_order_is_the_law_of_the_ladder {
+    assert RUNG_IDS[0] == "nvidia";
+    assert RUNG_IDS[1] == "zen";
+    assert RUNG_IDS[2] == "reallm";
+    assert RUNG_IDS[3] == "zai";
+}
+test auto_is_the_first_choice {
+    assert MODEL_IDS[0] == "auto";
+    assert MODEL_RUNGS[0] == 0;
+}
+test a_rung_rests_after_two_refusals {
+    assert !rests(1);
+    assert rests(2);
+}
+test one_rung_fits_the_whole_time {
+    assert RUNG_MS < TOTAL_MS;
+}

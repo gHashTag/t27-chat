@@ -47,10 +47,12 @@ test('the reader’s own text keeps its words', () => {
   assert.ok(deck.slides.length >= 4 && deck.slides.length <= 12)
   for (const s of deck.slides.slice(1)) for (const x of H.sentences(s.t)) assert.ok(text.toLowerCase().includes(x.toLowerCase().replace(/…$/, '')), x)
 })
-test('an unknown subject gets questions, never facts', () => {
-  const deck = H.deckBare('Борщ', 7, 'ru', index)
-  assert.equal(deck.from, 'bare')
-  for (const s of deck.slides.slice(1)) assert.match(s.t, /\?$/)
+test('the agent writes every slide, each wears a picture of its own, and none wears the logo', () => {
+  const plan = { title: 'Full Moon Phangan', slides: [{ h: 'Пляж', t: 'Вечеринка идёт на песке у моря.' }, { h: 'Музыка', t: 'Диджеи играют до рассвета.' }, { h: 'Когда', t: 'Дату смотрят по календарю полнолуний.' }] }
+  const d = H.deckFromPlan('Full Moon Phangan', plan, [], 'ru')
+  assert.equal(d.slides.length, 4); assert.equal(new Set(d.slides.map((s) => s.p)).size, 4)
+  assert.ok(d.slides.every((s) => s.p.startsWith('~M'))); assert.ok(!JSON.stringify(d).includes('trinity/what'))
+  const again = H.deckFromPlan('x', { ...plan, slides: plan.slides.slice(1) }, [], 'ru', d.slides); assert.equal(again.slides[1].p, d.slides[2].p)
 })
 test('the plan of the model is read line by line; prose is not a plan', () => {
   const p = H.planOf('План:\n1. **Что это** | Язык для программ и схем.\n- Зачем: | Одна спека вместо семи.\nКак | Компилятор пишет код сам.', 7)
@@ -80,4 +82,15 @@ test('a deck survives its link', async () => {
   assert.match(code, /^[A-Za-z0-9_-]+$/)
   const raw = Uint8Array.from(Buffer.from(code, 'base64url')), row = JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())
   assert.deepEqual(row[2].map((x) => x[1]), deck.slides.map((s) => s.t))
+})
+
+test('a network or a shape chooses the size and leaves the topic', () => {
+  assert.equal(H.sizeOf('Презентация о рое агентов для TikTok'), '9:16'); assert.equal(H.topicOf('Презентация о рое агентов для TikTok'), 'О рое агентов')
+  assert.equal(H.sizeOf('сделай презентацию 9:16 о спеках'), '9:16'); assert.equal(H.topicOf('Вертикальная презентация о чипах'), 'О чипах')
+  assert.equal(H.sizeOf('Презентация про TikTok'), undefined); assert.equal(H.topicOf('Презентация про TikTok'), 'TikTok')
+})
+test('words under a deck change its size or start a film, and nothing else is taken for that', () => {
+  assert.deepEqual(H.shapeAsk('для сторис'), { size: '9:16', film: false }); assert.deepEqual(H.shapeAsk('видео для YouTube'), { size: '16:9', film: true })
+  assert.deepEqual(H.shapeAsk('сделай видео'), { size: undefined, film: true })
+  assert.equal(H.shapeAsk('удали слайд 2'), null); assert.equal(H.shapeAsk('что такое видео кодек'), null)
 })

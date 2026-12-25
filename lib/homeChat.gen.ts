@@ -2,7 +2,7 @@
 export const SLIDES = 7
 export const SLIDES_MIN = 3
 export const SLIDES_MAX = 12
-export const THOUGHT_MAX = 170
+export const THOUGHT_MAX = 200
 export const HEAD_MAX = 46
 export const TITLE_MAX = 90
 export const TEXT_MAX = 6000
@@ -11,7 +11,8 @@ export const PASTE_MIN = 280
 export const TIMEOUT_MS = 21000
 export const TURNS_MAX = 8
 export const NEAR = 0.42
-export const HOME_CSS = "*{box-sizing:border-box}html{background:#000;color:#ececec;font:400 16px/1.55 Outfit,system-ui,sans-serif}body{margin:0;height:100dvh}#root{height:100%}.home{height:100%;display:flex;flex-direction:column;position:relative}.home-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#444 transparent}.home-in{width:min(760px,100% - 32px);margin:0 auto;padding:20px 0 24px;display:flex;flex-direction:column;gap:22px}.home-hero{text-align:center}.home-mark{width:84px;height:84px;margin:0 auto 18px;display:block}.home-mark path{animation:petal 3.2s ease-in-out infinite}@keyframes petal{0%,100%{opacity:1}50%{opacity:.35}}.home-hero h1{margin:0;font-size:clamp(34px,6vw,60px);line-height:1.05;letter-spacing:-.03em;font-weight:700;color:#f8f8f8}.home-hero p{margin:12px auto 26px;max-width:46ch;color:#b0b0b0;font-size:18px;text-wrap:balance}.home-dock{flex:none;width:min(760px,100% - 32px);margin:0 auto;padding:0 0 max(16px,env(safe-area-inset-bottom));transition:transform .55s cubic-bezier(.22,1,.36,1)}.home.is-empty{justify-content:center}.home.is-empty .home-log{display:none}.home .cc{position:static!important;width:auto!important;height:auto!important;display:block;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;font:inherit}.home .cc::before,.home .cc::after{display:none!important}.home .cc-form{margin:0;padding:8px 8px 8px 22px;min-height:60px;border-radius:30px;align-items:flex-end;background:rgba(14,14,14,.82)}.home .cc-in{height:auto;max-height:180px;min-height:44px;font-size:17px;line-height:24px;padding:10px 0;overflow-y:auto}.home .cc-in::placeholder{line-height:24px;opacity:1;color:#a6a6a6}.home .cc-go{width:44px;height:44px;min-width:44px;min-height:44px}.home .cc-form::before{background:conic-gradient(from var(--ba),transparent 0% 58%,#8a8a8a 66%,#fff 74%,#b0b0b0 82%,transparent 92% 100%)}.home .cc-form:focus-within{box-shadow:inset 0 0 0 1px #ffffff8c}.home-modes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}.home-modes>button,.home-act{min-height:36px}.home-modes .sp{flex:1}.home-try{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 0}.home-try button,.home-act{font:500 14px/1.3 Outfit,system-ui,sans-serif;color:#d8d8d8;background:rgba(14,14,14,.72);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:9px 16px;cursor:pointer}.home-try button:hover,.home-act:hover{border-color:#f8f8f8;color:#fff}.home button:focus-visible,.home a:focus-visible{outline:2px solid #f8f8f8;outline-offset:2px}.home-act:disabled{opacity:.4;cursor:default;border-color:rgba(255,255,255,.14)}.home-note{margin:14px 0 0;text-align:center;color:#8f8f8f;font-size:13px}.home-you{align-self:flex-end;max-width:min(560px,88%);padding:11px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.55);white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow-y:auto}.home-bot{display:flex;flex-direction:column;gap:14px;min-width:0}.home-bot p{margin:0}.home-text{overflow-wrap:anywhere}.home-text a{color:#fff}.home-quiet{color:#a3a3a3;font-size:14px}.home-deck{border:1px solid rgba(255,255,255,.14);border-radius:18px;overflow:hidden;background:#000}.home-stage{position:relative;height:clamp(230px,min(44dvh,76vw),480px);overflow:hidden}.home-stage iframe{position:absolute;left:0;top:0;transform-origin:0 0;border:0;pointer-events:none;background:#000}.home-deck:fullscreen{border:0;border-radius:0;display:flex;flex-direction:column}.home-deck:fullscreen .home-stage{flex:1;height:auto}.home-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border-top:1px solid rgba(255,255,255,.1)}.home-bar .n{min-width:64px;text-align:center;color:#b0b0b0;font:500 13px/1 'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}.home-bar .sp{flex:1}.home-plan{margin:0;padding:0;list-style:none;counter-reset:s}.home-plan button{display:grid;grid-template-columns:28px minmax(0,11em) minmax(0,1fr);gap:10px;width:100%;padding:9px 6px;text-align:left;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);color:#b0b0b0;font:400 14.5px/1.45 Outfit,system-ui,sans-serif;cursor:pointer}.home-plan i{font:500 12px/1.75 'JetBrains Mono',ui-monospace,monospace;color:#8f8f8f}.home-plan b{color:#f0f0f0;font-weight:600}.home-plan [aria-current=true]{background:rgba(255,255,255,.06)}.home-plan button:hover b{color:#fff}.home-src{display:flex;flex-direction:column}.home-src a{display:flex;gap:10px;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.08);color:#d8d8d8;text-decoration:none;font-size:14.5px}.home-src a:hover{color:#fff}.home-src small{margin-left:auto;color:#8f8f8f;white-space:nowrap}.home h2{margin:0;font-size:14px;font-weight:600;color:#a3a3a3}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media (max-width:560px){.home-plan button{grid-template-columns:22px 1fr}.home-plan span{grid-column:2}.home-hero p{font-size:16px}.home-src small{display:none}}@media (max-height:620px){.home-mark{width:52px;height:52px;margin-bottom:10px}.home-hero p{margin-bottom:16px}}@media (prefers-reduced-motion:reduce){.home-dock,.home-mark path{animation:none;transition:none}}"
+export const SHORT_SIDE = 720
+export const HOME_CSS = "*{box-sizing:border-box}html{background:#000;color:#ececec;font:400 16px/1.55 Outfit,system-ui,sans-serif}body{margin:0;height:100dvh}#root{height:100%}.home{height:100%;display:flex;flex-direction:column;position:relative}.home-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#444 transparent}.home-in{width:min(760px,100% - 32px);margin:0 auto;padding:20px 0 24px;display:flex;flex-direction:column;gap:22px}.home-hero{text-align:center}.home-mark{width:84px;height:84px;margin:0 auto 18px;display:block}.home-mark path{animation:petal 3.2s ease-in-out infinite}@keyframes petal{0%,100%{opacity:1}50%{opacity:.35}}.home-hero h1{margin:0;font-size:clamp(34px,6vw,60px);line-height:1.05;letter-spacing:-.03em;font-weight:700;color:#f8f8f8}.home-hero p{margin:12px auto 26px;max-width:46ch;color:#b0b0b0;font-size:18px;text-wrap:balance}.home-dock{flex:none;width:min(760px,100% - 32px);margin:0 auto;padding:0 0 max(16px,env(safe-area-inset-bottom));transition:transform .55s cubic-bezier(.22,1,.36,1)}.home.is-empty{justify-content:center}.home.is-empty .home-log{display:none}.home .cc{position:static!important;width:auto!important;height:auto!important;display:block;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;font:inherit}.home .cc::before,.home .cc::after{display:none!important}.home .cc-form{margin:0;padding:8px 8px 8px 22px;min-height:60px;border-radius:30px;align-items:flex-end;background:rgba(14,14,14,.82)}.home .cc-in{height:auto;max-height:180px;min-height:44px;font-size:17px;line-height:24px;padding:10px 0;overflow-y:auto}.home .cc-in::placeholder{line-height:24px;opacity:1;color:#a6a6a6}.home .cc-go{width:44px;height:44px;min-width:44px;min-height:44px}.home .cc-form::before{background:conic-gradient(from var(--ba),transparent 0% 58%,#8a8a8a 66%,#fff 74%,#b0b0b0 82%,transparent 92% 100%)}.home .cc-form:focus-within{box-shadow:inset 0 0 0 1px #ffffff8c}.home-modes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}.home-modes>button,.home-act{min-height:36px}.home-modes .sp{flex:1}.home-try{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 0}.home-try button,.home-act{font:500 14px/1.3 Outfit,system-ui,sans-serif;color:#d8d8d8;background:rgba(14,14,14,.72);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:9px 16px;cursor:pointer}.home-try button:hover,.home-act:hover{border-color:#f8f8f8;color:#fff}.home button:focus-visible,.home a:focus-visible{outline:2px solid #f8f8f8;outline-offset:2px}.home-act:disabled{opacity:.4;cursor:default;border-color:rgba(255,255,255,.14)}.home-note{margin:14px 0 0;text-align:center;color:#8f8f8f;font-size:13px}.home-you{align-self:flex-end;max-width:min(560px,88%);padding:11px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.55);white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow-y:auto}.home-bot{display:flex;flex-direction:column;gap:14px;min-width:0}.home-bot p{margin:0}.home-text{overflow-wrap:anywhere}.home-text a{color:#fff}.home-quiet{color:#a3a3a3;font-size:14px}.home-deck{border:1px solid rgba(255,255,255,.14);border-radius:18px;overflow:hidden;background:#000}.home-stage{position:relative;width:100%;max-height:min(42dvh,500px);overflow:hidden}.home-stage iframe{position:absolute;box-shadow:0 0 0 1px rgba(255,255,255,.14);transform-origin:0 0;border:0;pointer-events:none;background:#000}.home-deck:fullscreen{border:0;border-radius:0;display:flex;flex-direction:column}.home-deck:fullscreen .home-stage{flex:1;max-height:none;aspect-ratio:auto!important}.home-film{position:fixed;left:0;top:0;border:0;opacity:.01;pointer-events:none;transform-origin:0 0}.home-sizes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 12px 12px}.home-sizes p{flex-basis:100%;margin:0;color:#a3a3a3;font-size:13.5px}.home-pick{position:relative}.home-pick ul{position:absolute;bottom:calc(100% + 8px);right:0;z-index:5;margin:0;padding:6px;list-style:none;min-width:250px;background:#0a0a0a;border:1px solid #333;border-radius:14px}.home-pick li button{display:flex;gap:14px;justify-content:space-between;width:100%;min-height:44px;align-items:center;padding:0 10px;border:0;border-radius:9px;background:none;color:#d8d8d8;font:400 14px/1.2 Outfit,system-ui,sans-serif;text-align:left;cursor:pointer}.home-pick li small{color:#8f8f8f;font:400 11px/1 'JetBrains Mono',ui-monospace,monospace}.home-pick li button:hover,.home-pick li [aria-checked=true]{background:#1a1a1a;color:#fff}.home-pick li button:disabled{opacity:.45;cursor:default}.home-act[aria-pressed=true]{border-color:#f0f0f0;color:#fff}.home-reel{height:2px;background:rgba(255,255,255,.14)}.home-reel i{display:block;height:100%;background:#f8f8f8;transform-origin:0 50%}.home-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border-top:1px solid rgba(255,255,255,.1)}.home-bar .n{min-width:64px;text-align:center;color:#b0b0b0;font:500 13px/1 'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}.home-bar .sp{flex:1}.home-plan{margin:0;padding:0;list-style:none;counter-reset:s}.home-plan button{display:grid;grid-template-columns:28px minmax(0,11em) minmax(0,1fr);gap:10px;width:100%;padding:9px 6px;text-align:left;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);color:#b0b0b0;font:400 14.5px/1.45 Outfit,system-ui,sans-serif;cursor:pointer}.home-plan i{font:500 12px/1.75 'JetBrains Mono',ui-monospace,monospace;color:#8f8f8f}.home-plan b{color:#f0f0f0;font-weight:600}.home-plan [aria-current=true]{background:rgba(255,255,255,.06)}.home-plan button:hover b{color:#fff}.home-src{display:flex;flex-direction:column}.home-src a{display:flex;gap:10px;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.08);color:#d8d8d8;text-decoration:none;font-size:14.5px}.home-src a:hover{color:#fff}.home-src small{margin-left:auto;color:#8f8f8f;white-space:nowrap}.home h2{margin:0;font-size:14px;font-weight:600;color:#a3a3a3}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media (max-width:560px){.home-pick ul{right:auto;left:0}.home-plan button{grid-template-columns:22px 1fr}.home-plan span{grid-column:2}.home-hero p{font-size:16px}.home-src small{display:none}}@media (max-height:620px){.home-mark{width:52px;height:52px;margin-bottom:10px}.home-hero p{margin-bottom:16px}}@media (prefers-reduced-motion:reduce){.home-dock,.home-mark path{animation:none;transition:none}}"
 export const WORDS = {
  "ru": {
   "title": "Что сделаем?",
@@ -26,7 +27,7 @@ export const WORDS = {
   "try3": "Что такое троичный компьютер?",
   "search": "Ищу на сайте",
   "plan": "Составляю план",
-  "draw": "Подбираю рисунки",
+  "draw": "Рисую картинки",
   "build": "Собираю слайды",
   "found": "Найдено на сайте",
   "ready": "Готово",
@@ -38,11 +39,9 @@ export const WORDS = {
   "prev": "Назад",
   "next": "Дальше",
   "sources": "Источники",
-  "byModel": "План написала бесплатная модель по фактам с сайта. Проверьте цифры перед показом.",
+  "byModel": "Агент написал текст по фактам с сайта и нарисовал картинки. Проверьте цифры перед показом.",
   "bySite": "Текст взят с сайта целыми предложениями, без пересказа.",
   "byText": "Слайды собраны из вашего текста, слова не изменены.",
-  "bare": "На сайте об этом ничего нет, а выдумывать я не стану. Это каркас: ответьте на вопросы, и он станет презентацией.",
-  "edits": "Можно поправить словами: «короче», «удали слайд 3», «слайд 2: новый текст», «добавь слайд про железо», «поменяй 2 и 3».",
   "offline": "Помощник сейчас не в сети. Вот что об этом есть на сайте.",
   "nothing": "На сайте я этого не нашёл, а помощник сейчас не в сети. Попробуйте позже или спросите иначе.",
   "thinking": "Помощник думает",
@@ -58,20 +57,34 @@ export const WORDS = {
   "kFact": "Факт",
   "kOpen": "Что не доказано",
   "kNext": "Дальше",
-  "q1": "Зачем это нужно?",
-  "q2": "Кому это поможет?",
-  "q3": "Как это устроено?",
-  "q4": "Чем это подтверждено?",
-  "q5": "Что ещё не готово?",
-  "q6": "Какой следующий шаг?",
-  "kQuestion": "Вопрос",
   "privacy": "Разговор живёт в этой вкладке. Тему и вопрос видит бесплатная модель, не пишите пароли и личные данные.",
   "slide": "Слайд",
   "ofSite": "Материал сайта",
   "ofText": "Из вашего текста",
   "notCopied": "Не скопировалось. Откройте на весь экран и скопируйте адрес.",
   "noFacts": "Знания сайта не загрузились. Проверьте сеть и отправьте ещё раз.",
-  "byModelOnly": "План написала бесплатная модель сама: на сайте об этом ничего нет. Источников у него нет, проверьте каждое слово."
+  "byModelOnly": "Агент написал текст и нарисовал картинки. Источников по этой теме у него нет: проверьте названия, даты и цифры.",
+  "format": "Формат",
+  "video": "Видео MP4",
+  "images": "Картинки PNG",
+  "everySize": "Видео во всех форматах",
+  "filming": "Снимаю видео",
+  "shooting": "Снимаю картинки",
+  "saved": "Сохранено",
+  "noVideo": "Этот браузер не умеет собирать MP4. Откройте страницу в свежем Chrome, Edge или Safari.",
+  "stop": "Остановить",
+  "noSound": "Видео без звука: музыку добавьте в самой соцсети.",
+  "edits": "Скажите, что изменить, своими словами: «короче», «слайд 2: новый текст», «сделай для инвесторов», «для TikTok», «видео».",
+  "modeAuto": "Авто",
+  "model": "Модель",
+  "modelAuto": "Авто: первая, кто ответит",
+  "answered": "Ответила",
+  "drew": "Нарисовано картинок",
+  "noAgent": "Агент не ответил, поэтому презентации нет. Пустышек вместо слайдов не будет.",
+  "retry": "Повторить",
+  "noDraw": "Агент не прислал рисунки. Это рисунки из набора Kit.",
+  "placeAuto": "Напишите тему или вопрос",
+  "asleep": "не подключена"
  },
  "en": {
   "title": "What shall we make?",
@@ -86,7 +99,7 @@ export const WORDS = {
   "try3": "What is a ternary computer?",
   "search": "Searching the site",
   "plan": "Writing the plan",
-  "draw": "Choosing the drawings",
+  "draw": "Drawing the pictures",
   "build": "Building the slides",
   "found": "Found on the site",
   "ready": "Ready",
@@ -98,11 +111,9 @@ export const WORDS = {
   "prev": "Back",
   "next": "Next",
   "sources": "Sources",
-  "byModel": "A free model wrote the plan from facts on the site. Check the numbers before you show it.",
+  "byModel": "The agent wrote the text from facts on the site and drew the pictures. Check the numbers before you show it.",
   "bySite": "The text is whole sentences of the site, not retold.",
   "byText": "The slides are made of your own text, the words are unchanged.",
-  "bare": "The site has nothing on this, and I will not make it up. This is a skeleton: answer the questions and it becomes a presentation.",
-  "edits": "Change it in words: \"shorter\", \"delete slide 3\", \"slide 2: new text\", \"add a slide about hardware\", \"swap 2 and 3\".",
   "offline": "The helper is offline now. Here is what the site has on it.",
   "nothing": "The site has nothing on it, and the helper is offline now. Try again later or ask in other words.",
   "thinking": "The helper is thinking",
@@ -118,22 +129,37 @@ export const WORDS = {
   "kFact": "A fact",
   "kOpen": "Not proved",
   "kNext": "Next",
-  "q1": "Why is it needed?",
-  "q2": "Who does it help?",
-  "q3": "How does it work?",
-  "q4": "What proves it?",
-  "q5": "What is not ready yet?",
-  "q6": "What is the next step?",
-  "kQuestion": "Question",
   "privacy": "The conversation lives in this tab. A free model sees your subject and question, so leave out passwords and private data.",
   "slide": "Slide",
   "ofSite": "On this site",
   "ofText": "From your text",
   "notCopied": "It was not copied. Open the full screen and copy the address.",
   "noFacts": "The knowledge of the site did not load. Check the network and send again.",
-  "byModelOnly": "A free model wrote this plan by itself: the site has nothing on the subject. It has no sources, so check every word."
+  "byModelOnly": "The agent wrote the text and drew the pictures. It has no sources for this subject, so check names, dates and numbers.",
+  "format": "Format",
+  "video": "MP4 video",
+  "images": "PNG pictures",
+  "everySize": "Video in every format",
+  "filming": "Filming",
+  "shooting": "Taking pictures",
+  "saved": "Saved",
+  "noVideo": "This browser cannot build an MP4. Open the page in a recent Chrome, Edge or Safari.",
+  "stop": "Stop",
+  "noSound": "The video has no sound: add music in the network itself.",
+  "edits": "Say what to change in your own words: \"shorter\", \"slide 2: new text\", \"make it for investors\", \"for TikTok\", \"video\".",
+  "modeAuto": "Auto",
+  "model": "Model",
+  "modelAuto": "Auto: the first that answers",
+  "answered": "Answered",
+  "drew": "Pictures drawn",
+  "noAgent": "The agent did not answer, so there is no presentation. I will not fill the slides with blanks.",
+  "retry": "Try again",
+  "noDraw": "The agent did not send its drawings. These are from the set of the Kit.",
+  "placeAuto": "Name a subject or ask",
+  "asleep": "not connected"
  }
 }
+export const SIZES = [{"id":"16:9","w":1920,"h":1080,"ru":"YouTube, экран, X, LinkedIn","en":"YouTube, a screen, X, LinkedIn"},{"id":"9:16","w":1080,"h":1920,"ru":"Reels, Stories, TikTok, Shorts","en":"Reels, Stories, TikTok, Shorts"},{"id":"4:5","w":1080,"h":1350,"ru":"лента Instagram, Facebook, LinkedIn","en":"the feed of Instagram, Facebook, LinkedIn"},{"id":"1:1","w":1080,"h":1080,"ru":"Telegram, VK, X","en":"Telegram, VK, X"},{"id":"3:4","w":1080,"h":1440,"ru":"сетка профиля Instagram","en":"the profile grid of Instagram"},{"id":"2:3","w":1000,"h":1500,"ru":"Pinterest","en":"Pinterest"},{"id":"1.91:1","w":1200,"h":628,"ru":"реклама и карточка ссылки","en":"ads and link cards"},{"id":"4:3","w":1600,"h":1200,"ru":"проектор, iPad","en":"a projector, iPad"}]
 export const PROMPT = {"ru":"Составь план презентации на тему «{topic}». Ровно {n} строк, каждая: короткий заголовок | одна мысль до 20 слов. Без вступления, номеров и лишних строк. Только по фактам: {facts}","en":"Write the plan of a presentation on \"{topic}\". Exactly {n} lines, each: a short heading | one thought of up to 20 words. No introduction, no numbers, no other lines. Use only these facts: {facts}"}
 export const FACTS = {"ru":" Факты с сайта: ","en":" Facts from the site: "}
 export type Lang = 'ru' | 'en'
