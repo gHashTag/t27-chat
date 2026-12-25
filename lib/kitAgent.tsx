@@ -340,8 +340,8 @@ const PERM_MODES = ['manual', 'acceptEdits', 'plan', 'auto'] as const
 export type AgPermMode = (typeof PERM_MODES)[number]
 export function AgPermMode({ mode, onChange, compact }: { mode: AgPermMode; onChange?: (m: AgPermMode) => void; compact?: boolean }) {
   const permRowStyle: CSSProperties = compact
-    ? { ...ROW_COMPACT, maxWidth: 234, flexShrink: 0, flexWrap: 'nowrap', minWidth: 0 }
-    : { ...ROW, maxWidth: 338, flexShrink: 0, flexWrap: 'nowrap', minWidth: 0 }
+    ? { ...ROW_COMPACT, maxWidth: 234, flexShrink: 0, flexWrap: 'wrap', minWidth: 0 }
+    : { ...ROW, maxWidth: 338, flexShrink: 0, flexWrap: 'wrap', minWidth: 0 }
   return (
     <div style={permRowStyle} data-testid="agent-perm-mode" role="radiogroup" aria-label="Permission mode">
       {PERM_MODES.map((m, i) => (
