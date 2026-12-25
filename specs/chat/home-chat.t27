@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: Apache-2.0
+; specs/chat/home-chat.t27 -- the main page of t27.ai: one input in the middle, and an agent that answers with the parts
+; of the T27 UI Kit. Owner 2026-12-26: a press on the logo opens this page; the first thing the agent can do is a
+; presentation in star dust.
+; scripts/home-from-spec.mjs compiles this file, runs its tests and writes lib/homeChat.gen.ts. The page is home/, the
+; rules that need no browser are lib/homeDeck.ts.
+; THE WAY OF ONE ANSWER. The words of the site are searched first (one file of facts a language, loaded on the first press).
+; The free model of the course helper then writes the plan from what was found; when it is silent, limited or answers in
+; another shape, the plan is made of whole sentences of the site. The page always says which of the two it was.
+; HONESTY. A deck names its sources. A subject the site knows nothing about gets a skeleton of questions, never facts.
+; NOTHING IS STORED. A deck lives in its own link (after the #, which no server sees) and in this tab.
+; The composer, the send disc and the log keep the law of course-chat.t27; the rows of the agent come from lib/kitAgent.tsx.
+; Cyrillic stands inside string literals only.
+
+module chat_home_chat;
+
+; ---- the two things it does; the first is the default
+pub const MODES : [2]str = ["deck", "ask"];
+pub const SLIDES : u32 = 7;
+pub const SLIDES_MIN : u32 = 3;
+pub const SLIDES_MAX : u32 = 12;
+; one thought on a slide: longer ones are cut at a sentence, then at a word
+pub const THOUGHT_MAX : u32 = 170;
+pub const HEAD_MAX : u32 = 46;
+pub const TITLE_MAX : u32 = 90;
+; what a reader may paste; the route itself takes ASK_MAX characters, facts included
+pub const TEXT_MAX : u32 = 6000;
+pub const ASK_MAX : u32 = 600;
+; a text at least this long is the material itself, not a request
+pub const PASTE_MIN : u32 = 280;
+pub const TIMEOUT_MS : u32 = 21000;
+pub const TURNS_MAX : u32 = 8;
+; how much of the best score a find must have to be used
+pub const NEAR : f32 = 0.42;
+pub const COLUMN_PX : u32 = 760;
+
+pub const WORDS_RU : [58]str = [
+    "Что сделаем?",
+    "Напишите тему, и я соберу презентацию в звёздной пыли.",
+    "О чём сделать презентацию?",
+    "Спросите о проекте",
+    "Отправить",
+    "Презентация",
+    "Вопрос",
+    "Презентация о том, что такое t27",
+    "Презентация: сильные и слабые стороны проекта",
+    "Что такое троичный компьютер?",
+    "Ищу на сайте",
+    "Составляю план",
+    "Подбираю рисунки",
+    "Собираю слайды",
+    "Найдено на сайте",
+    "Готово",
+    "Слайдов",
+    "На весь экран",
+    "Копировать ссылку",
+    "Ссылка скопирована",
+    "Сохранить PDF",
+    "Назад",
+    "Дальше",
+    "Источники",
+    "План написала бесплатная модель по фактам с сайта. Проверьте цифры перед показом.",
+    "Текст взят с сайта целыми предложениями, без пересказа.",
+    "Слайды собраны из вашего текста, слова не изменены.",
+    "На сайте об этом ничего нет, а выдумывать я не стану. Это каркас: ответьте на вопросы, и он станет презентацией.",
+    "Можно поправить словами: «короче», «удали слайд 3», «слайд 2: новый текст», «добавь слайд про железо», «поменяй 2 и 3».",
+    "Помощник сейчас не в сети. Вот что об этом есть на сайте.",
+    "На сайте я этого не нашёл, а помощник сейчас не в сети. Попробуйте позже или спросите иначе.",
+    "Помощник думает",
+    "Сначала соберём презентацию: напишите её тему.",
+    "Такого слайда нет. В презентации слайдов:",
+    "Меньше трёх слайдов не получится.",
+    "Больше двенадцати слайдов не помещается.",
+    "Об этом на сайте ничего не нашлось. Напишите текст сами: «добавь слайд: ваш текст».",
+    "Исправил.",
+    "Заново",
+    "О чём это",
+    "Главное",
+    "Факт",
+    "Что не доказано",
+    "Дальше",
+    "Зачем это нужно?",
+    "Кому это поможет?",
+    "Как это устроено?",
+    "Чем это подтверждено?",
+    "Что ещё не готово?",
+    "Какой следующий шаг?",
+    "Вопрос",
+    "Разговор живёт в этой вкладке. Тему и вопрос видит бесплатная модель, не пишите пароли и личные данные.",
+    "Слайд",
+    "Материал сайта",
+    "Из вашего текста",
+    "Не скопировалось. Откройте на весь экран и скопируйте адрес.",
+    "Знания сайта не загрузились. Проверьте сеть и отправьте ещё раз.",
+    "План написала бесплатная модель сама: на сайте об этом ничего нет. Источников у него нет, проверьте каждое слово."
+];
+pub const WORDS_EN : [58]str = [
+    "What shall we make?",
+    "Name a subject and I will build a presentation in star dust.",
+    "What is the presentation about?",
+    "Ask about the project",
+    "Send",
+    "Presentation",
+    "Question",
+    "A presentation on what t27 is",
+    "A presentation: strong and weak sides of the project",
+    "What is a ternary computer?",
+    "Searching the site",
+    "Writing the plan",
+    "Choosing the drawings",
+    "Building the slides",
+    "Found on the site",
+    "Ready",
+    "Slides",
+    "Full screen",
+    "Copy the link",
+    "Link copied",
+    "Save as PDF",
+    "Back",
+    "Next",
+    "Sources",
+    "A free model wrote the plan from facts on the site. Check the numbers before you show it.",
+    "The text is whole sentences of the site, not retold.",
+    "The slides are made of your own text, the words are unchanged.",
+    "The site has nothing on this, and I will not make it up. This is a skeleton: answer the questions and it becomes a presentation.",
+    "Change it in words: \"shorter\", \"delete slide 3\", \"slide 2: new text\", \"add a slide about hardware\", \"swap 2 and 3\".",
+    "The helper is offline now. Here is what the site has on it.",
+    "The site has nothing on it, and the helper is offline now. Try again later or ask in other words.",
+    "The helper is thinking",
+    "First let us build a presentation: name its subject.",
+    "There is no such slide. Slides in the presentation:",
+    "It takes at least three slides.",
+    "It holds twelve slides at most.",
+    "The site has nothing on that. Write the text yourself: \"add a slide: your text\".",
+    "Changed.",
+    "Start over",
+    "What it is about",
+    "The point",
+    "A fact",
+    "Not proved",
+    "Next",
+    "Why is it needed?",
+    "Who does it help?",
+    "How does it work?",
+    "What proves it?",
+    "What is not ready yet?",
+    "What is the next step?",
+    "Question",
+    "The conversation lives in this tab. A free model sees your subject and question, so leave out passwords and private data.",
+    "Slide",
+    "On this site",
+    "From your text",
+    "It was not copied. Open the full screen and copy the address.",
+    "The knowledge of the site did not load. Check the network and send again.",
+    "A free model wrote this plan by itself: the site has nothing on the subject. It has no sources, so check every word."
+];
+; the names of the rows above, in order
+pub const WORD_NAMES : [58]str = [
+    "title", "lead", "placeDeck", "placeAsk", "send", "modeDeck", "modeAsk", "try1", "try2", "try3",
+    "search", "plan", "draw", "build", "found", "ready", "slides", "full", "link", "linked",
+    "pdf", "prev", "next", "sources", "byModel", "bySite", "byText", "bare", "edits", "offline",
+    "nothing", "thinking", "noDeck", "noSlide", "tooFew", "tooMany", "noTopic", "changed", "fresh", "kAbout",
+    "kPoint", "kFact", "kOpen", "kNext", "q1", "q2", "q3", "q4", "q5", "q6",
+    "kQuestion", "privacy", "slide", "ofSite", "ofText", "notCopied", "noFacts", "byModelOnly"
+];
+; what the model is told; {n} slides, {topic}, {facts}
+pub const PROMPT_RU : str = "Составь план презентации на тему «{topic}». Ровно {n} строк, каждая: короткий заголовок | одна мысль до 20 слов. Без вступления, номеров и лишних строк. Только по фактам: {facts}";
+pub const PROMPT_EN : str = "Write the plan of a presentation on \"{topic}\". Exactly {n} lines, each: a short heading | one thought of up to 20 words. No introduction, no numbers, no other lines. Use only these facts: {facts}";
+pub const FACTS_RU : str = " Факты с сайта: ";
+pub const FACTS_EN : str = " Facts from the site: ";
+
+; ---- the page. The log and the composer sit in one column; before the first message the composer stands in the middle,
+; then it slides to the bottom and stays there. Colours are the Kit's; the light on the edge of the input is silver here.
+pub const HOME_CSS : str = "*{box-sizing:border-box}html{background:#000;color:#ececec;font:400 16px/1.55 Outfit,system-ui,sans-serif}body{margin:0;height:100dvh}#root{height:100%}.home{height:100%;display:flex;flex-direction:column;position:relative}.home-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#444 transparent}.home-in{width:min(760px,100% - 32px);margin:0 auto;padding:20px 0 24px;display:flex;flex-direction:column;gap:22px}.home-hero{text-align:center}.home-mark{width:84px;height:84px;margin:0 auto 18px;display:block}.home-mark path{animation:petal 3.2s ease-in-out infinite}@keyframes petal{0%,100%{opacity:1}50%{opacity:.35}}.home-hero h1{margin:0;font-size:clamp(34px,6vw,60px);line-height:1.05;letter-spacing:-.03em;font-weight:700;color:#f8f8f8}.home-hero p{margin:12px auto 26px;max-width:46ch;color:#b0b0b0;font-size:18px;text-wrap:balance}.home-dock{flex:none;width:min(760px,100% - 32px);margin:0 auto;padding:0 0 max(16px,env(safe-area-inset-bottom));transition:transform .55s cubic-bezier(.22,1,.36,1)}.home.is-empty{justify-content:center}.home.is-empty .home-log{display:none}.home .cc{position:static!important;width:auto!important;height:auto!important;display:block;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;font:inherit}.home .cc::before,.home .cc::after{display:none!important}.home .cc-form{margin:0;padding:8px 8px 8px 22px;min-height:60px;border-radius:30px;align-items:flex-end;background:rgba(14,14,14,.82)}.home .cc-in{height:auto;max-height:180px;min-height:44px;font-size:17px;line-height:24px;padding:10px 0;overflow-y:auto}.home .cc-in::placeholder{line-height:24px;opacity:1;color:#a6a6a6}.home .cc-go{width:44px;height:44px;min-width:44px;min-height:44px}.home .cc-form::before{background:conic-gradient(from var(--ba),transparent 0% 58%,#8a8a8a 66%,#fff 74%,#b0b0b0 82%,transparent 92% 100%)}.home .cc-form:focus-within{box-shadow:inset 0 0 0 1px #ffffff8c}.home-modes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}.home-modes>button,.home-act{min-height:36px}.home-modes .sp{flex:1}.home-try{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 0}.home-try button,.home-act{font:500 14px/1.3 Outfit,system-ui,sans-serif;color:#d8d8d8;background:rgba(14,14,14,.72);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:9px 16px;cursor:pointer}.home-try button:hover,.home-act:hover{border-color:#f8f8f8;color:#fff}.home button:focus-visible,.home a:focus-visible{outline:2px solid #f8f8f8;outline-offset:2px}.home-act:disabled{opacity:.4;cursor:default;border-color:rgba(255,255,255,.14)}.home-note{margin:14px 0 0;text-align:center;color:#8f8f8f;font-size:13px}.home-you{align-self:flex-end;max-width:min(560px,88%);padding:11px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.55);white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow-y:auto}.home-bot{display:flex;flex-direction:column;gap:14px;min-width:0}.home-bot p{margin:0}.home-text{overflow-wrap:anywhere}.home-text a{color:#fff}.home-quiet{color:#a3a3a3;font-size:14px}.home-deck{border:1px solid rgba(255,255,255,.14);border-radius:18px;overflow:hidden;background:#000}.home-stage{position:relative;height:clamp(230px,min(44dvh,76vw),480px);overflow:hidden}.home-stage iframe{position:absolute;left:0;top:0;transform-origin:0 0;border:0;pointer-events:none;background:#000}.home-deck:fullscreen{border:0;border-radius:0;display:flex;flex-direction:column}.home-deck:fullscreen .home-stage{flex:1;height:auto}.home-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border-top:1px solid rgba(255,255,255,.1)}.home-bar .n{min-width:64px;text-align:center;color:#b0b0b0;font:500 13px/1 'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}.home-bar .sp{flex:1}.home-plan{margin:0;padding:0;list-style:none;counter-reset:s}.home-plan button{display:grid;grid-template-columns:28px minmax(0,11em) minmax(0,1fr);gap:10px;width:100%;padding:9px 6px;text-align:left;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);color:#b0b0b0;font:400 14.5px/1.45 Outfit,system-ui,sans-serif;cursor:pointer}.home-plan i{font:500 12px/1.75 'JetBrains Mono',ui-monospace,monospace;color:#8f8f8f}.home-plan b{color:#f0f0f0;font-weight:600}.home-plan [aria-current=true]{background:rgba(255,255,255,.06)}.home-plan button:hover b{color:#fff}.home-src{display:flex;flex-direction:column}.home-src a{display:flex;gap:10px;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.08);color:#d8d8d8;text-decoration:none;font-size:14.5px}.home-src a:hover{color:#fff}.home-src small{margin-left:auto;color:#8f8f8f;white-space:nowrap}.home h2{margin:0;font-size:14px;font-weight:600;color:#a3a3a3}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media (max-width:560px){.home-plan button{grid-template-columns:22px 1fr}.home-plan span{grid-column:2}.home-hero p{font-size:16px}.home-src small{display:none}}@media (max-height:620px){.home-mark{width:52px;height:52px;margin-bottom:10px}.home-hero p{margin-bottom:16px}}@media (prefers-reduced-motion:reduce){.home-dock,.home-mark path{animation:none;transition:none}}";
+
+pub fn clamp_slides(n: u32) -> u32 {
+    if (n < SLIDES_MIN) { return SLIDES_MIN; }
+    if (n > SLIDES_MAX) { return SLIDES_MAX; }
+    return n;
+}
+
+test the_first_thing_it_does_is_a_presentation {
+    assert MODES[0] == "deck";
+    assert WORD_NAMES[0] == "title";
+    assert WORD_NAMES[57] == "byModelOnly";
+}
+test a_deck_has_from_three_to_twelve_slides {
+    assert clamp_slides(1) == 3;
+    assert clamp_slides(7) == 7;
+    assert clamp_slides(40) == 12;
+    assert clamp_slides(SLIDES) == SLIDES;
+}

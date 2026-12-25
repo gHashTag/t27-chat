@@ -44,6 +44,13 @@ import { CourseChat } from 't27-chat'
 <CourseChat course="vibecoding" lessonNo={1} embed />
 ```
 
+### C. The main page (`dist/home`)
+
+Serve `dist/home/*` next to `facts.<lang>.json`, `plates.json` and `deck.html`.
+Frame it as `index.html?lang=ru|en`. The page sets `window.t27hold = true` once a
+conversation exists: a host that turns pages on scroll must then stay. A link
+inside an answer calls `parent.t27Go(view, id)` when the host has it.
+
 ## Rules for hosts
 
 1. **One source of truth.** Chat fixes land in `t27-chat` (here), never in the

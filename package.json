@@ -24,7 +24,10 @@
     "build:lib": "vite build --mode lib",
     "dev": "vite --port 5273 --host 127.0.0.1",
     "lint": "eslint src components lib",
+    "gen:home": "node scripts/home-from-spec.mjs",
+    "build:home": "node scripts/build-home.mjs",
     "test": "playwright test",
+    "test:home": "node --test tests/home-deck.test.mjs",
     "check:embed": "node scripts/check-embed.mjs"
   },
   "peerDependencies": {

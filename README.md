@@ -27,6 +27,22 @@ npm run build:embed  # dist/embed/t27-chat-embed.html + bundle for hosts
 npm run build:lib    # dist/lib/t27-chat.js for React hosts
 ```
 
+## The main page (`home/`)
+
+A press on the logo of t27.ai opens it: the input stands in the middle, moves to
+the bottom when the reader writes, and the agent answers with parts of the Kit.
+Its first job is a presentation in star dust.
+
+```bash
+npm run gen:home     # specs/chat/home-chat.t27 -> lib/homeChat.gen.ts (T27_SITE = trinity/apps/website)
+npm run build:home   # dist/home/{index.html,home.js}
+npm run test:home    # the rules: topic, slide count, edits, fallback
+```
+
+The host adds its facts and the slide player: `scripts/home-chat-build.mjs` in
+`trinity/apps/website`. When the free model is silent, a deck is built from whole
+sentences of the site, with their sources.
+
 ## Hard-won rules (kept here on purpose)
 
 - Hooks are never nested in hooks — `eslint react-hooks/rules-of-hooks: error`
