@@ -7,7 +7,7 @@ import * as G from '../lib/courseChat.gen'
 import { findDoor, lastResort, readDrawings, readPlan, run, type Door, type Reply } from '../lib/homeAgent'
 import { LIMITS, MODELS } from '../lib/homeAgent.gen'
 import { HOME_CSS, SLIDES, TEXT_MAX, TURNS_MAX, WORDS, type Lang, type Words } from '../lib/homeChat.gen'
-import { asJson, askPlan, askQuestion, countOf, deckFromPlan, deckFromSite, deckFromText, edit, factsOf, find, findAll, indexOf, isPaste, pack, planOf, shapeAsk, sizeOf, sourceOf, topicOf, wantsDeck, type Deck, type Fact, type Index, type Source } from '../lib/homeDeck'
+import { asJson, askPlan, askQuestion, countOf, deckFromPlan, deckFromSite, deckFromText, edit, factsOf, find, findAll, indexOf, isPaste, pack, planOf, shapeAsk, sizeOf, sourceOf, topicOf, wantsDeck, wantsNew, type Deck, type Fact, type Index, type Source } from '../lib/homeDeck'
 import { AgPill, AgPlanCard, AgStatusLine, AgToolCallRow, ensureAgentKitCss, type AgState } from '../lib/kitAgent'
 import { CourseChatComposer, SEND_MARK } from './CourseChatComposer'
 import { DeckCard } from './DeckCard'
@@ -129,6 +129,7 @@ export function HomeChat({ lang, base = '' }: { lang: Lang; base?: string }) {
     step(3)
     patch(k, { deck, code, by, src: deck.src, tip: true, note: { model: deck.src.length ? w.byModel : w.byModelOnly, site: w.bySite, text: w.byText }[deck.from] })
     if (gate.door !== 'none') await illustrate(k, deck, topic, me)
+    else if (deck.from === 'model') patch(k, { drew: w.noDraw })
   }
   async function answer(k: number, said: string, me: number) {
     patch(k, { wait: true })
@@ -146,7 +147,7 @@ export function HomeChat({ lang, base = '' }: { lang: Lang; base?: string }) {
     if (me !== alive.current) return true
     if (!r || ('say' in r && r.say === 'noTopic')) {
       // in the author's own words: the agent makes the change, and draws only what is new
-      if (gate.door === 'none' || wantsDeck(said) || /\?\s*$/.test(said)) { if (r && 'say' in r) { patch(k, { text: w[r.say] }); return true } return false }
+      if (gate.door === 'none' || wantsNew(said) || /\?\s*$/.test(said)) { if (r && 'say' in r) { patch(k, { text: w[r.say] }); return true } return false }
       patch(k, { wait: true })
       const reply = await run({ task: 'revise', lang, topic: said, deck: asJson(deck) }, model), plan = reply && readPlan(reply.text)
       if (me !== alive.current) return true
@@ -168,7 +169,7 @@ export function HomeChat({ lang, base = '' }: { lang: Lang; base?: string }) {
     setBusy(true); setText('')
     setLines((l) => [...l, { who: 'you', id: you, text: said }, { who: 'bot', id: k }])
     try {
-      if (deck && !isPaste(said) && !wantsDeck(said) && await change(k, deck, said, me)) return
+      if (deck && !isPaste(said) && await change(k, deck, said, me)) return
       const question = !wantsDeck(said) && (as === 'ask' || (as === 'auto' && (/\?\s*$/.test(said) || ASKS.test(said))))
       if (isPaste(said) || !question) await makeDeck(k, said, me)
       else await answer(k, said, me)

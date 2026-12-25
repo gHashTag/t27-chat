@@ -43,6 +43,8 @@ export function shapeAsk(s: string): { size?: string; film: boolean } | null { /
   return (size || film) && !/[\p{L}\d]/u.test(left) ? { size, film } : null
 }
 export const wantsDeck = (s: string) => /презентаци|слайд|доклад|presentation|slides?\b|\bdeck\b/iu.test(s) // cyrillic-ok
+/** Another deck, not a change to a slide of this one. */
+export const wantsNew = (s: string) => /презентаци|доклад|presentation|\bdeck\b/iu.test(s) // cyrillic-ok
 export const isPaste = (s: string) => s.trim().length >= PASTE_MIN && sentences(s).length >= 3
 export const clampSlides = (n: number) => Math.min(SLIDES_MAX, Math.max(SLIDES_MIN, Math.round(n)))
 export function countOf(s: string): number {
