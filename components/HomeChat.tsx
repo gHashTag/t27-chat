@@ -11,6 +11,7 @@ import { asJson, askPlan, askQuestion, countOf, deckFromPlan, deckFromSite, deck
 import { AgPill, AgPlanCard, AgStatusLine, AgToolCallRow, ensureAgentKitCss, type AgState } from '../lib/kitAgent'
 import { CourseChatComposer, SEND_MARK } from './CourseChatComposer'
 import { DeckCard } from './DeckCard'
+import { StarField } from './StarField'
 
 type Bot = { who: 'bot'; id: number; steps?: { text: string; state: AgState }[]; wait?: boolean; found?: Source[]; text?: string; note?: string; by?: string; drawing?: boolean; drew?: string; retry?: string; deck?: Deck; code?: string; film?: boolean; src?: Source[]; tip?: boolean }
 type Line = { who: 'you'; id: number; text: string } | Bot
@@ -180,6 +181,8 @@ export function HomeChat({ lang, base = '' }: { lang: Lang; base?: string }) {
 
   const place = { auto: w.placeAuto, deck: w.placeDeck, ask: w.placeAsk }[mode]
   return (
+    <>
+    <StarField back={!empty} />
     <div className={empty ? 'home is-empty' : 'home'} lang={lang}>
       <style>{G.CHAT_CSS + G.CHAT_CSS_GLASS + HOME_CSS}</style>
       <div className="home-log" ref={log}>
@@ -225,5 +228,6 @@ export function HomeChat({ lang, base = '' }: { lang: Lang; base?: string }) {
         {empty && <p className="home-note">{w.privacy}</p>}
       </div>
     </div>
+    </>
   )
 }

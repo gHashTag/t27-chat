@@ -1,4 +1,4 @@
-// A presentation in the log: the player in star dust, its controls, its sizes and the outline. The frame takes no pointer,
+// A presentation in the log: the player of star particles, its controls, its sizes and the outline. The frame takes no pointer,
 // so the log scrolls over it; the buttons move it. The slide is laid out at the size it will be saved in and only shown
 // smaller. Films and pictures are taken by a second, unseen frame of the same page (deck.html?film=); printing opens ?print.
 import { useCallback, useEffect, useRef, useState } from 'react'
