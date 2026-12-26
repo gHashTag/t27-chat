@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+; specs/chat/home-drawings.t27 -- the set of line drawings a slide wears when the agent sent none of its own.
+; One row is one drawing on a board of 120 x 80: its name, the beginnings of words that call it, its strokes (SVG path
+; data, parts divided by "|"). No mark of the project is among them (owner 2026-12-26: no logo on the slides).
+; Cyrillic stands inside string literals only.
+
+module chat_home_drawings;
+
+pub const BOARD_W : u32 = 120;
+pub const BOARD_H : u32 = 80;
+pub const COUNT : u32 = 28;
+pub const NAMES : [28]str = ["moon", "sea", "palm", "people", "music", "calendar", "pin", "coin", "chart", "shield", "clock", "bulb", "book", "network", "chip", "code", "rocket", "heart", "globe", "camera", "cup", "house", "plane", "key", "flag", "list", "scales", "sun"];
+pub const CALLS : [28]str = [
+    "moon night lunar луна лун ночь ночн полнолун",
+    "sea beach island ocean wave water swim boat море пляж остров океан волн вод лодк",
+    "palm tropic holiday travel vacation tourist thailand пальм тропик отдых путешеств турист отпуск таиланд",
+    "people team crowd community guest audience friend man person visitor люд команд толп сообществ гост аудитор друз человек клиент участник",
+    "music dance party dj sound concert festival song музык танц вечеринк диджей звук концерт фестивал песн",
+    "date day month year week plan schedule season when дат дн день месяц год недел план расписан сезон когда",
+    "place where map location city address route road мест где карт город адрес маршрут дорог",
+    "money price cost pay budget profit business invest sale ден цен стоим плат бюджет прибыл бизнес инвест продаж",
+    "growth result number statistic data market increase рост результат числ цифр статистик данн рын",
+    "safe risk danger protect security secure law rule безопасн риск опасн защит правил закон",
+    "time hour fast speed minute врем час быстр скорост минут",
+    "idea think why meaning solution иде смысл зачем решени почему",
+    "book learn course school history story read study книг учи курс школ истори чита урок",
+    "network agent connect link swarm internet сет агент связ рой интернет",
+    "chip computer hardware processor device technology чип компьютер желез процессор устройств технолог",
+    "code t27 trinity program language software app site код программ язык софт приложен сайт",
+    "start launch begin future new запуск старт начал будущ нов",
+    "love health care life heart любов здоров забот жизн сердц",
+    "world country global international мир стран глобальн международ",
+    "photo video film picture camera фото видео фильм картин камер",
+    "coffee tea food drink restaurant cafe eat кофе чай ед напит ресторан кафе",
+    "house home building hotel room architecture дом здан отел комнат архитектур жиль",
+    "fly flight airport arrive transport get полет лет аэропорт добра транспорт прил",
+    "open access secret answer ключ доступ секрет ответ откры",
+    "goal next step finish win цел следующ шаг финиш побед дальше",
+    "list check prepare need bring список провер подготов нужн",
+    "compare choice better versus difference сравн выбор лучш разниц против",
+    "sun weather summer energy light солнц погод лет энерг свет"
+];
+pub const STROKES : [28]str = [
+    "M70 12A28 28 0 1 0 84 58A24 24 0 1 1 70 12Z|M96 18v12M90 24h12|M24 22v8M20 26h8",
+    "M10 50q10-12 20 0t20 0t20 0t20 0t20 0|M10 66q10-12 20 0t20 0t20 0t20 0t20 0|M42 34A18 18 0 0 1 78 34Z|M60 4v6M34 14l5 5M86 14l-5 5",
+    "M56 72Q66 50 60 28|M60 28Q44 14 26 28|M60 28Q50 6 32 8|M60 28Q76 14 94 28|M60 28Q70 6 88 8|M28 72h64",
+    "M60 14a10 10 0 1 0 .1 0Z|M40 70a20 24 0 0 1 40 0|M26 26a8 8 0 1 0 .1 0Z|M10 68a16 20 0 0 1 24-16|M94 26a8 8 0 1 0 .1 0Z|M110 68a16 20 0 0 0-24-16",
+    "M44 60V18L88 10V52|M44 30L88 22|M36 52a8 8 0 1 0 .1 0Z|M80 44a8 8 0 1 0 .1 0Z",
+    "M24 18h72v52h-72Z|M24 34h72|M42 10v14M78 10v14|M40 46h8M56 46h8M72 46h8M40 58h8M56 58h8",
+    "M60 70Q36 44 36 30A24 24 0 0 1 84 30Q84 44 60 70Z|M60 20a10 10 0 1 0 .1 0Z",
+    "M60 10a30 30 0 1 0 .1 0Z|M70 28Q60 20 52 28T60 40T68 52T50 52|M60 16v8M60 56v8",
+    "M18 10v60h86|M34 58v-14M52 58v-24M70 58v-18M88 58v-38|M30 34L52 22L70 28L94 8",
+    "M60 8L92 18V40Q90 62 60 74Q30 62 28 40V18Z|M46 40L56 50L76 28",
+    "M60 8a32 32 0 1 0 .1 0Z|M60 20v20l14 10",
+    "M48 54Q36 44 36 30A24 24 0 0 1 84 30Q84 44 72 54Z|M50 62h20M54 70h12|M60 54V38M52 32l8 6l8-6",
+    "M60 20Q40 10 16 16V66Q40 60 60 70Q80 60 104 66V16Q80 10 60 20Z|M60 20V70|M28 30q12-3 22 2M28 42q12-3 22 2|M70 32q10-5 22-2M70 44q10-5 22-2",
+    "M60 32a8 8 0 1 0 .1 0Z|M24 12a8 8 0 1 0 .1 0Z|M96 12a8 8 0 1 0 .1 0Z|M24 54a8 8 0 1 0 .1 0Z|M96 54a8 8 0 1 0 .1 0Z|M31 24l22 12M89 24l-22 12M31 58l22-14M89 58l-22-14",
+    "M36 18h48v44h-48Z|M50 30h20v20h-20Z|M46 18v-10M60 18v-10M74 18v-10M46 62v10M60 62v10M74 62v10|M36 28h-12M36 40h-12M36 52h-12M84 28h12M84 40h12M84 52h12",
+    "M14 12h92v56h-92Z|M14 26h92|M44 36L30 47L44 58|M76 36L90 47L76 58|M66 34L54 60",
+    "M60 6Q82 26 74 54H46Q38 26 60 6Z|M60 24a7 7 0 1 0 .1 0Z|M46 40L30 58H46M74 40L90 58H74|M52 60v10M60 60v14M68 60v10",
+    "M60 70Q18 42 24 24Q34 6 60 24Q86 6 96 24Q102 42 60 70Z|M30 40h16l6-10l10 20l6-10h22",
+    "M60 8a32 32 0 1 0 .1 0Z|M28 40h64|M60 8Q36 40 60 72Q84 40 60 8|M36 22q24 10 48 0M36 58q24-10 48 0",
+    "M16 22h22l8-10h28l8 10h22v46h-88Z|M60 28a16 16 0 1 0 .1 0Z|M60 38a6 6 0 1 0 .1 0Z",
+    "M28 28h52v20Q80 66 54 66Q28 66 28 48Z|M80 32h10a10 10 0 0 1 0 20h-10|M42 20q-6-6 0-12M54 20q-6-6 0-12M66 20q-6-6 0-12|M22 74h64",
+    "M18 40L60 8L102 40|M28 34V70H92V34|M52 70V48H68V70|M36 46h10v10h-10ZM74 46h10v10h-10Z",
+    "M10 46L54 38L72 10L82 10L74 36L102 32L110 38L74 50L60 72L50 72L52 52L18 56Z",
+    "M34 26a16 16 0 1 0 .1 0Z|M34 36a6 6 0 1 0 .1 0Z|M50 42H104M88 42v14M100 42v12",
+    "M34 8V74|M34 12Q50 4 64 12T96 12V44Q80 52 64 44T34 44|M22 74h24",
+    "M22 14h12v12h-12ZM22 34h12v12h-12ZM22 54h12v12h-12Z|M44 20H98M44 40H98M44 60H84",
+    "M60 8V70|M40 72h40|M22 20H98|M22 20L10 46H34ZM98 20L86 46H110Z|M10 46q12 14 24 0M86 46q12 14 24 0",
+    "M60 24a16 16 0 1 0 .1 0Z|M60 4v10M60 66v10M24 40h10M86 40h10M35 15l7 7M78 58l7 7M85 15l-7 7M42 58l-7 7"
+];
+
+test the_first_drawing_has_a_name {
+    assert NAMES[0] == "moon";
+    assert COUNT == 28;
+}

@@ -1,0 +1,11 @@
+# t27-chat — the source of truth for chat logic, so the hook guard lives here too.
+# A nested useEffect (React #321) crashed the framed chat on 2026-12-18 while
+# the standalone page stayed green: rules-of-hooks is an error and runs on the
+# staged files before they land. CI runs the same command (.github/workflows/ci.yml).
+pre-commit:
+  commands:
+    react-hooks-rules:
+      run: |
+        files=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(ts|tsx)$' || true)
+        if [ -z "$files" ]; then echo "no staged TS/TSX"; exit 0; fi
+        npx eslint $files
