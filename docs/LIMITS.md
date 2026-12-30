@@ -16,9 +16,23 @@
    no `window`, no file system access. A `.t27` spec is pure computation over
    passed-in values.
 
-4. **No JSON parser.** `ndjson.t27` can classify line shapes (`{"delta":…}`,
+5. **No JSON parser.** `ndjson.t27` can classify line shapes (`{"delta":…}`,
    `{"ok":true}`, `{"ok":false}`) but cannot extract the delta string. The host
    layer runs `JSON.parse` on lines the spec has already classified.
+
+6. **No function emission.** `constsOf()` extracts `pub const` values only, not
+   `pub fn` function bodies. The pure functions (`should_adopt_history`,
+   `send_or_queue`, `thread_kind`, `merge_and_trim_count`, `classify`) are
+   compiled and their `test` blocks run by `t27run.js`, but they are NOT emitted
+   to `gen/`. `chat_history.gen.ts`, `chat_room_lines.gen.ts` are header-only;
+   `chat_queue.gen.ts`, `chat_thread.gen.ts`, `chat_ndjson.gen.ts`,
+   `chat_limits.gen.ts` contain constants only. The host layer mirrors these
+   functions as plain JS until the compiler emits them (see `host/index.html`).
+
+7. **Reduced room_lines spec.** `room_lines.t27` is a count-only dedup/trim
+   (`merge_and_trim_count` returns the line count, not the merged list). It does
+   not perform true dedup-by-`n` on actual line objects. Full dedup requires
+   array/list emission the language does not yet support.
 
 5. **No mutable shared state.** Functions are pure; there is no in-spec queue or
    in-flight map. The host layer holds the jotai atoms and the `inFlight` map.

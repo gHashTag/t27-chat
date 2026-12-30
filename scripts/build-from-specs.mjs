@@ -2,16 +2,24 @@
 // scripts/build-from-specs.mjs -- compile specs/chat/*.t27 -> gen/ via the real compiler.
 //
 // Usage:
-//   T27_SITE=/path/to/trinity/apps/website node scripts/build-from-specs.mjs
-//   T27_SITE=/path/to/trinity/apps/website node scripts/build-from-specs.mjs --check
+//   node scripts/build-from-specs.mjs              # use vendored toolchain
+//   T27_SITE=/path/to/trinity/apps/website node scripts/build-from-specs.mjs   # override toolchain
+//   node scripts/build-from-specs.mjs --check      # fail if any gen file is stale
 //
-// The compiler (t27_compiler.wasm) is vendored in the T27 site at
-// public/t27/t27_compiler.wasm -- the same bytes the browser runs. Nothing in a
-// .t27 file is parsed with a regex; the AST comes from the compiler, tests are
-// run by t27run.js, and constants are taken from constsOf().
+// The compiler (t27_compiler.wasm) and its JS runners are vendored under
+// scripts/vendor/ -- the same bytes the browser runs. Nothing in a .t27 file is
+// parsed with a regex; the AST comes from the compiler, tests are run by
+// t27run.js, and constants are taken from constsOf().
 //
-// Output: gen/chat_<module>.gen.ts per spec, each header recording the sha256 of
-// the wasm used. --check fails if any gen file is stale.
+// IMPORTANT LIMITATION: constsOf() extracts pub const values only. pub fn
+// functions are compiled and their test blocks are run by t27run.js, but they
+// are NOT emitted to gen/. The pure functions (should_adopt_history,
+// send_or_queue, thread_kind, merge_and_trim_count, classify) live in the
+// .t27 specs and are verified there; the host layer cannot import them from
+// gen/ until the compiler emits function bodies.
+//
+// Output: gen/chat_<module>.gen.ts per spec, each header recording the sha256
+// of the wasm used. --check fails if any gen file is stale.
 
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -19,25 +27,48 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const SITE = resolve(process.env.T27_SITE ?? join(ROOT, '../..'))
-const WASM = join(SITE, 'public/t27/t27_compiler.wasm')
+const VENDOR = join(ROOT, 'scripts/vendor')
+const DEFAULT_WASM = join(VENDOR, 't27_compiler.wasm')
+const SITE = process.env.T27_SITE ? resolve(process.env.T27_SITE) : null
+const WASM = SITE ? join(SITE, 'public/t27/t27_compiler.wasm') : DEFAULT_WASM
 const GEN = join(ROOT, 'gen')
 const fail = (why) => { console.error(`build-from-specs: ${why}`); process.exit(1) }
 
+// Per-spec skip allowance: a skipped test means the evaluator could not run it;
+// it proves nothing. Each spec may list how many skips it tolerates.
+// Pre-existing specs (course-chat.t27 etc.) carry skips from their original
+// authors; new chat-core specs must have 0 skips.
+const SKIP_ALLOWLIST = {
+  'course-chat.t27': 33,
+  'course_avatar_lipsync.t27': 0,
+  'home-agent.t27': 0,
+  'home-chat.t27': 0,
+  'home-drawings.t27': 0,
+  'history.t27': 0,
+  'limits.t27': 0,
+  'ndjson.t27': 0,
+  'queue.t27': 0,
+  'room_lines.t27': 0,
+  'thread.t27': 0,
+}
+
 let compile, verdictOf, runSpec, constsOf
 try {
-  const mod = await import(join(SITE, 'scripts/agents-from-specs.mjs'))
+  const modPath = SITE ? join(SITE, 'scripts/agents-from-specs.mjs') : join(VENDOR, 'agents-from-specs.mjs')
+  const mod = await import(modPath)
   verdictOf = mod.verdictOf
   constsOf = mod.constsOf
-  compile = await mod.loadCompiler(readFileSync(WASM))
+  const wasmPath = SITE ? join(SITE, 'public/t27/t27_compiler.wasm') : DEFAULT_WASM
+  compile = await mod.loadCompiler(readFileSync(wasmPath))
 } catch {
-  fail(`no compiler under ${SITE}; set T27_SITE to the trinity apps/website path`)
+  fail(`no compiler; set T27_SITE to the trinity apps/website path, or ensure scripts/vendor/ is complete`)
 }
 try {
-  const { runSpec: rs } = await import(join(SITE, 'public/play/t27run.js'))
+  const runPath = SITE ? join(SITE, 'public/play/t27run.js') : join(VENDOR, 't27run.js')
+  const { runSpec: rs } = await import(runPath)
   runSpec = rs
 } catch {
-  fail(`no t27run.js under ${SITE}`)
+  fail(`no t27run.js`)
 }
 
 const wasmBytes = readFileSync(WASM)
@@ -51,10 +82,14 @@ function lower(specPath) {
     fail(`${specPath}: ${v.errors} type error(s), ${v.discarded} discarded token(s)`)
   }
   const run = runSpec(a.ast)
+  const allowed = SKIP_ALLOWLIST[specPath.split('/').pop()] ?? 0
   if (run.fail || !run.pass) {
     fail(`${specPath}: tests ${run.pass} pass, ${run.fail} fail, ${run.skip} skip`)
   }
-  console.log(`${specPath}: ${run.pass} tests pass, wasm sha256 ${wasmSha}`)
+  if (run.skip > allowed) {
+    fail(`${specPath}: ${run.skip} skipped test(s) exceed allowance of ${allowed}; a skipped test proves nothing`)
+  }
+  console.log(`${specPath}: pass=${run.pass} skip=${run.skip} fail=${run.fail}, wasm sha256 ${wasmSha}`)
   return Object.fromEntries(Object.entries(constsOf(a)).map(([k, x]) => [k, x.value]))
 }
 
@@ -66,6 +101,7 @@ function emit(genPath, header, body) {
 const specs = readdirSync(join(ROOT, 'specs/chat')).filter(f => f.endsWith('.t27')).sort()
 if (!existsSync(GEN)) { await import('node:fs/promises').then(fs => fs.mkdir(GEN, { recursive: true })) }
 
+let anyStale = false
 for (const spec of specs) {
   const name = spec.replace(/\.t27$/, '')
   const c = lower(join(ROOT, 'specs/chat', spec))
@@ -77,7 +113,21 @@ for (const spec of specs) {
     if (Array.isArray(v)) return `export const ${k} = ${JSON.stringify(v)}`
     return `export const ${k} = ${JSON.stringify(v)}`
   }).join('\n')
-  emit(join(GEN, `chat_${name}.gen.ts`), header, body)
+  const genPath = join(GEN, `chat_${name}.gen.ts`)
+  if (process.argv.includes('--check')) {
+    if (!existsSync(genPath) || readFileSync(genPath, 'utf8') !== header + body + '\n') {
+      console.error(`check: ${genPath} is stale`)
+      anyStale = true
+    } else {
+      console.log(`check: ${genPath} up to date`)
+    }
+  } else {
+    emit(genPath, header, body)
+  }
+}
+
+if (process.argv.includes('--check') && anyStale) {
+  fail(`some gen files are stale; run node scripts/build-from-specs.mjs without --check`)
 }
 
 console.log(`build-from-specs: ${specs.length} spec(s) compiled, wasm sha256 ${wasmSha}`)

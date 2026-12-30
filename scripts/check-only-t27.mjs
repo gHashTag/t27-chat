@@ -33,8 +33,10 @@ const changed = listed.split('\n').filter(Boolean)
 const bad = changed.filter(f => {
   if (!f.match(/\.(ts|tsx|js)$/)) return false
   // host/ is the thin loader layer: no chat logic allowed there either, but it's
-  // the only place non-.t27 code may live.
-  if (f.startsWith('host/')) return false
+  // the only place non-.t27 code may live. tests/ holds parity tests against the
+  // old TypeScript — also allowed.
+    if (f.startsWith('host/')) return false
+    if (f.startsWith('tests/')) return false
   return true
 })
 

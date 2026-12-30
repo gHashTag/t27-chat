@@ -109,12 +109,35 @@ docs/LIMITS.md      what the language cannot do; the thin host layer
 ### Developing
 
 ```bash
-# Compile all specs to gen/ (needs T27_SITE pointing at trinity apps/website)
-T27_SITE=/path/to/trinity/apps/website node scripts/build-from-specs.mjs
+# Compile all specs to gen/ (vendored toolchain by default; T27_SITE overrides)
+node scripts/build-from-specs.mjs
 
-# Check no hand-written TS/JS outside host/
+# Check no hand-written TS/JS outside host/ or tests/
 node scripts/check-only-t27.mjs
 
 # Verify generated files are up to date
-T27_SITE=/path/to/trinity/apps/website node scripts/build-from-specs.mjs --check
+node scripts/build-from-specs.mjs --check
 ```
+
+## Status
+
+Slice 1: `history.t27` (`should_adopt_history`) — spec + test blocks verified by
+the compiler. `queue.t27`, `room_lines.t27` (count-only, reduced), `ndjson.t27`,
+`thread.t27`, `limits.t27` — all compiled, all test blocks pass.
+
+**Known gaps (see docs/LIMITS.md):**
+- `constsOf()` emits `pub const` only, not `pub fn` — `gen/` has constants but
+  no callable functions yet. `host/index.html` mirrors the functions as plain JS
+  until the compiler emits them.
+- `room_lines.t27` is count-only dedup/trim; full dedup-by-`n` on line objects
+  is not yet expressible.
+
+Parity tests against the old TypeScript: `tests/parity.test.mjs` (18 passed,
+0 failed; room_lines gap documented as count-only vs old dedup).
+
+## Not in this PR
+
+- No deploy, no merge before independent review.
+- The player (`src/vendor/t27-chat/`) is not touched.
+- The old TypeScript stays until each slice is replaced and parity-tested.
+- `c7429a8` (unpushed `fix/chat-local-changes`) is not touched — separate review item.

@@ -30,8 +30,8 @@ jobs:
       - name: embed completeness (the partial-copy guard)
         run: node scripts/check-embed.mjs
       - name: compile .t27 specs to gen/ (check mode)
-        run: T27_SITE=${{ github.workspace }}/../t27-cc-verify/apps/website node scripts/build-from-specs.mjs --check
-      - name: only .t27 gate (no hand-written TS/JS outside host/)
+        run: node scripts/build-from-specs.mjs --check
+      - name: only .t27 gate (no hand-written TS/JS outside host/ or tests/)
         run: node scripts/check-only-t27.mjs
       - name: iframe regression test
         run: npx playwright install --with-deps chromium && npm test
