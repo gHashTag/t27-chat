@@ -4,7 +4,13 @@ import { test, expect } from '@playwright/test'
 // loads and runs via makeProgram().call(), the UI responds at both viewport
 // sizes, and screenshots are captured for the record.
 //
-// The page is served from a local Python http.server on port 5275.
+// The page is served from the dev server on port 5275
+// (scripts/dev-server.py), which proxies POST /mock/chat to the mock NDJSON
+// API on port 5276 (scripts/mock-chat-api.py).
+//
+// Real NDNG streaming + history merge after reload are exercised manually
+// against the live dev server; this automated test covers the parts that run
+// deterministically in a headless browser.
 
 const HOST = 'http://127.0.0.1:5275/host/index.html'
 
