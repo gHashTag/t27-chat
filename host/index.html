@@ -77,18 +77,18 @@ function shouldAdoptHistory(serverRoles, serverTexts, serverLen,
                             localRoles, localTexts, localLen, busy) {
   return u8ToBool(historyProg.call('should_adopt_history',
     strToCodes(serverRoles.join('')), strToCodes(serverTexts.join('')), serverLen,
-    strToCodes(localRoles.join('')), strToCodes(localTexts.join('')), localLen, boolToU8(busy)))
+    strToCodes(localRoles.join('')), strToCodes(localTexts.join('')), localLen, busy))
 }
 
 /** send_or_queue from specs/chat/queue.t27, compiled. */
 function sendOrQueue(textLen, attachmentsLen, inFlight, waiting) {
-  return queueProg.call('send_or_queue', textLen, attachmentsLen, boolToU8(inFlight), boolToU8(waiting))
+  return queueProg.call('send_or_queue', textLen, attachmentsLen, inFlight, waiting)
 }
 
 /** thread_kind from specs/chat/thread.t27, compiled. */
 function threadKind(hasClient, hasAgent, hasConversation, hasTask) {
-  return threadProg.call('thread_kind', boolToU8(hasClient), boolToU8(hasAgent),
-    boolToU8(hasConversation), boolToU8(hasTask))
+  return threadProg.call('thread_kind', hasClient, hasAgent,
+    hasConversation, hasTask)
 }
 
 /** merge_and_trim_count from specs/chat/room_lines.t27, compiled. */
