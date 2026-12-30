@@ -66,3 +66,78 @@ The host adds its facts and the slide player: `scripts/home-chat-build.mjs` in
   spinner covers the chat forever.
 - Deploys copy **all** build output, never just the entry chunk: the chat is
   code-split and a partial copy 404s its route chunks.
+
+## The .t27 core (new logic, only .t27)
+
+New chat logic is written in `specs/chat/*.t27` with `test` blocks and compiled
+to `gen/` by `scripts/build-from-specs.mjs`. Each generated file header records
+the sha256 of the `t27_compiler.wasm` used. `gen/` is never edited by hand.
+
+```
+specs/chat/
+  limits.t27        MAX_STORED_MESSAGES, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES,
+                    PAGE, MSG_MAX, ANSWER_MAX, TITLE_MAX; msg_ok / attachments_ok /
+                    attachment_size_ok
+  thread.t27        THREAD_SELF / CLIENT / AGENT / AGENT_CONV / TASK / ROOM;
+                    thread_kind(); is_busy()
+  history.t27       should_adopt_history(); same_conversation() (parallel arrays;
+                    no structs -- see docs/LIMITS.md)
+  queue.t27         SEND_EMPTY / SENT / QUEUED; send_or_queue(); should_drain();
+                    should_clear_queue_on_stop()
+  room_lines.t27    merge_and_trim() -- dedup by line number n, keep last PAGE*4
+  ndjson.t27        NDJSON_INVALID / DELTA / OK_TRUE / OK_FALSE; classify()
+gen/                compiler output only (never edited by hand)
+host/               thin loader (no chat logic)
+scripts/
+  build-from-specs.mjs   t27_compiler.wasm -> gen/, records wasm sha256
+  check-only-t27.mjs     the "only .t27" gate
+docs/T27_MAP.md     what existing .t27 specs define and what chat can reuse
+docs/LIMITS.md      what the language cannot do; the thin host layer
+```
+
+### Rules for the .t27 core
+
+1. New chat logic goes into `specs/chat/*.t27` with `test` blocks.
+2. `node scripts/build-from-specs.mjs` compiles specs to `gen/`; `--check` fails
+   if any generated file is stale.
+3. `node scripts/check-only-t27.mjs` fails on new hand-written `.ts` / `.tsx` /
+   `.js` outside `host/`.
+4. Every slice has a parity test against the old TypeScript until the old code
+   is removed.
+5. No deploy, no merge before an independent review. Draft PRs from `main`.
+
+### Developing
+
+```bash
+# Compile all specs to gen/ (vendored toolchain by default; T27_SITE overrides)
+node scripts/build-from-specs.mjs
+
+# Check no hand-written TS/JS outside host/ or tests/
+node scripts/check-only-t27.mjs
+
+# Verify generated files are up to date
+node scripts/build-from-specs.mjs --check
+```
+
+## Status
+
+Slice 1: `history.t27` (`should_adopt_history`) — spec + test blocks verified by
+the compiler. `queue.t27`, `room_lines.t27` (count-only, reduced), `ndjson.t27`,
+`thread.t27`, `limits.t27` — all compiled, all test blocks pass.
+
+**Known gaps (see docs/LIMITS.md):**
+- `constsOf()` emits `pub const` only, not `pub fn` — `gen/` has constants but
+  no callable functions yet. `host/index.html` mirrors the functions as plain JS
+  until the compiler emits them.
+- `room_lines.t27` is count-only dedup/trim; full dedup-by-`n` on line objects
+  is not yet expressible.
+
+Parity tests against the old TypeScript: `tests/parity.test.mjs` (18 passed,
+0 failed; room_lines gap documented as count-only vs old dedup).
+
+## Not in this PR
+
+- No deploy, no merge before independent review.
+- The player (`src/vendor/t27-chat/`) is not touched.
+- The old TypeScript stays until each slice is replaced and parity-tested.
+- `c7429a8` (unpushed `fix/chat-local-changes`) is not touched — separate review item.

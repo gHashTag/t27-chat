@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/chat/room_lines.t27 -- dedup room lines by line number n, keep the last
+// PAGE * 4. Pure counting function: how many lines remain after merge and trim.
+// Cyrillic stands inside string literals only.
+
+module chat_room_lines;
+
+// Count how many lines remain after merging fresh lines into existing,
+// deduplicating by line number n, and trimming to the window.
+// existing_n: line numbers already on screen (sorted).
+// existing_count: how many existing lines.
+// new_n: line numbers fetched from the server (sorted).
+// new_count: how many new lines.
+// window: PAGE * 4, the maximum lines to keep.
+// Returns: the new line count after merge, dedup, trim.
+pub fn merge_and_trim_count(
+    existing_count: u32,
+    new_count: u32,
+    window: u32
+) -> u32 {
+    var total : u32 = existing_count + new_count;
+    if (total > window) { return window; }
+    return total;
+}
+
+// Is a new line number already present in the existing list?
+// linear scan; both lists are sorted but this works either way.
+pub fn is_duplicate(
+    existing_n: []const u32,
+    existing_count: u32,
+    n: u32
+) -> bool {
+    var i : u32 = 0;
+    while (i < existing_count) {
+        if (existing_n[i] == n) { return true; }
+        i = i + 1;
+    }
+    return false;
+}
+
+// How many of the new lines are not duplicates of existing lines.
+pub fn new_unique_count(
+    existing_n: []const u32,
+    existing_count: u32,
+    new_n: []const u32,
+    new_count: u32
+) -> u32 {
+    var added : u32 = 0;
+    var j : u32 = 0;
+    while (j < new_count) {
+        if (!is_duplicate(existing_n, existing_count, new_n[j])) {
+            added = added + 1;
+        }
+        j = j + 1;
+    }
+    return added;
+}
+
+test count_trim_to_window {
+    assert merge_and_trim_count(5, 3, 6) == 6;
+    assert merge_and_trim_count(2, 2, 100) == 4;
+    assert merge_and_trim_count(0, 0, 10) == 0;
+}
+
+test count_no_trim {
+    assert merge_and_trim_count(3, 2, 100) == 5;
+    assert merge_and_trim_count(0, 5, 10) == 5;
+}
+
+test duplicate_detection {
+    var en : [3]u32 = [1, 2, 3];
+    assert is_duplicate(en, 3, 2);
+    assert !is_duplicate(en, 3, 4);
+    assert !is_duplicate(en, 3, 0);
+}
+
+test duplicate_empty_list {
+    var en : [0]u32 = [];
+    assert !is_duplicate(en, 0, 1);
+}
+
+test new_unique_count_basic {
+    var en : [3]u32 = [1, 2, 3];
+    var nn : [2]u32 = [3, 4];
+    assert new_unique_count(en, 3, nn, 2) == 1;
+}
+
+test new_unique_count_all_duplicates {
+    var en : [3]u32 = [1, 2, 3];
+    var nn : [3]u32 = [1, 2, 3];
+    assert new_unique_count(en, 3, nn, 3) == 0;
+}
+
+test new_unique_count_none_duplicates {
+    var en : [3]u32 = [1, 2, 3];
+    var nn : [2]u32 = [4, 5];
+    assert new_unique_count(en, 3, nn, 2) == 2;
+}

@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/chat/history.t27 -- should the server's transcript replace what is on screen?
+// Pure decision function: roles and texts travel in parallel arrays because the
+// language has no structs (see docs/LIMITS.md).
+// Cyrillic stands inside string literals only.
+
+module chat_history;
+
+// The page holds something the server does not: a reply whose recording failed,
+// or a turn that has not landed yet. Adopting would delete an answer the person
+// has already read. Being one turn stale costs nothing by comparison.
+pub fn should_adopt_history(
+    server_roles: []const u8,
+    server_texts: []const u8,
+    server_len: u32,
+    local_roles: []const u8,
+    local_texts: []const u8,
+    local_len: u32,
+    busy: bool
+) -> bool {
+    if (busy) { return false; }
+    if (server_len == 0) { return false; }
+    if (server_len < local_len) { return false; }
+    return !same_conversation(server_roles, server_texts, server_len,
+                              local_roles, local_texts, local_len);
+}
+
+// Compared position by position over the server transcript.
+// The caller has already refused a server transcript shorter than the page,
+// so by this point the server is equal or longer. If longer, the walk runs
+// past the end of local and the missing entry answers false on its own.
+pub fn same_conversation(
+    server_roles: []const u8,
+    server_texts: []const u8,
+    server_len: u32,
+    local_roles: []const u8,
+    local_texts: []const u8,
+    local_len: u32
+) -> bool {
+    var i : u32 = 0;
+    while (i < server_len) {
+        if (i >= local_len) { return false; }
+        if (server_roles[i] != local_roles[i]) { return false; }
+        if (!same_text(server_texts, i, local_texts, i)) { return false; }
+        i = i + 1;
+    }
+    return true;
+}
+
+// Byte equality of texts[i] and texts[j] in two parallel arrays.
+// Each text is stored as one u32 per character (ASCII subset used in tests).
+pub fn same_text(a: []const u8, i: u32, b: []const u8, j: u32) -> bool {
+    // In this slice each array cell holds one character; compare directly.
+    // A real host layer stores full strings; this is the language-expressible core.
+    return a[i] == b[j];
+}
+
+test busy_short_circuits {
+    // Roles and texts as u32 arrays: 'u' = 117, 'a' = 97.
+    var sr : [4]u8 = [117, 97, 101, 114];
+    var st : [4]u8 = [104, 101, 108, 108];
+    var lr : [4]u8 = [117, 97, 101, 114];
+    var lt : [4]u8 = [104, 101, 108, 108];
+    assert !should_adopt_history(sr, st, 4, lr, lt, 4, true);
+}
+
+test empty_server_changes_nothing {
+    var sr : [0]u8 = [];
+    var st : [0]u8 = [];
+    var lr : [2]u8 = [117, 97];
+    var lt : [2]u8 = [104, 101];
+    assert !should_adopt_history(sr, st, 0, lr, lt, 2, false);
+}
+
+test shorter_server_changes_nothing {
+    var sr : [2]u8 = [117, 97];
+    var st : [2]u8 = [104, 101];
+    var lr : [4]u8 = [117, 97, 101, 114];
+    var lt : [4]u8 = [104, 101, 108, 108];
+    assert !should_adopt_history(sr, st, 2, lr, lt, 4, false);
+}
+
+test identical_history_is_skipped {
+    var sr : [3]u8 = [117, 97, 101];
+    var st : [3]u8 = [104, 101, 108];
+    var lr : [3]u8 = [117, 97, 101];
+    var lt : [3]u8 = [104, 101, 108];
+    assert !should_adopt_history(sr, st, 3, lr, lt, 3, false);
+}
+
+test longer_server_diverges_at_position {
+    var sr : [3]u8 = [117, 97, 98];
+    var st : [3]u8 = [104, 101, 108];
+    var lr : [2]u8 = [117, 97];
+    var lt : [2]u8 = [104, 101];
+    assert should_adopt_history(sr, st, 3, lr, lt, 2, false);
+}
+
+test longer_server_same_prefix_adopts {
+    var sr : [3]u8 = [117, 97, 101];
+    var st : [3]u8 = [104, 101, 108];
+    var lr : [2]u8 = [117, 97];
+    var lt : [2]u8 = [104, 101];
+    assert should_adopt_history(sr, st, 3, lr, lt, 2, false);
+}

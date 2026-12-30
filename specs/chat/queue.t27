@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/chat/queue.t27 -- the send queue: enqueue, drain, stop transitions.
+// Pure decision functions; the host layer owns the queue state and the jotai store.
+// Cyrillic stands inside string literals only.
+
+module chat_queue;
+
+// Send result codes.
+pub const SEND_EMPTY : u32 = 0;
+pub const SEND_SENT : u32 = 1;
+pub const SEND_QUEUED : u32 = 2;
+
+// Send now if the agent is free, otherwise put it at the end of the queue.
+// text_len: length of the trimmed text. attachments_len: how many files.
+// in_flight: is this conversation answering right now? waiting: is this
+// conversation already queued?
+pub fn send_or_queue(
+    text_len: u32,
+    attachments_len: u32,
+    in_flight: bool,
+    waiting: bool
+) -> u32 {
+    if (text_len == 0 and attachments_len == 0) { return SEND_EMPTY; }
+    if (!in_flight and !waiting) { return SEND_SENT; }
+    return SEND_QUEUED;
+}
+
+// Should the first queued line of this conversation be drained?
+// key: the thread key of the candidate. in_flight_keys: whether this key is
+// answering. queue_has_key: whether this conversation has something waiting.
+pub fn should_drain(key_in_flight: bool, queue_has_key: bool) -> bool {
+    if (key_in_flight) { return false; }
+    return queue_has_key;
+}
+
+// Stop: drop every queued line for this thread key and cut the stream.
+// Pure: returns whether the queue for this key should be cleared.
+pub fn should_clear_queue_on_stop(queue_key: u32, stop_key: u32) -> bool {
+    return queue_key == stop_key;
+}
+
+test send_or_queue_empty {
+    assert send_or_queue(0, 0, false, false) == SEND_EMPTY;
+    assert send_or_queue(0, 0, true, false) == SEND_EMPTY;
+}
+
+test send_or_queue_sent {
+    assert send_or_queue(5, 0, false, false) == SEND_SENT;
+    assert send_or_queue(5, 2, false, false) == SEND_SENT;
+}
+
+test send_or_queue_queued {
+    assert send_or_queue(5, 0, true, false) == SEND_QUEUED;
+    assert send_or_queue(5, 0, false, true) == SEND_QUEUED;
+    assert send_or_queue(5, 0, true, true) == SEND_QUEUED;
+}
+
+test should_drain {
+    assert !should_drain(true, true);
+    assert should_drain(false, true);
+    assert !should_drain(false, false);
+}
+
+test should_clear_queue_on_stop {
+    assert should_clear_queue_on_stop(1, 1);
+    assert !should_clear_queue_on_stop(1, 2);
+    assert !should_clear_queue_on_stop(2, 1);
+}
