@@ -20,14 +20,22 @@
    `{"ok":true}`, `{"ok":false}`) but cannot extract the delta string. The host
    layer runs `JSON.parse` on lines the spec has already classified.
 
-6. **No function emission.** `constsOf()` extracts `pub const` values only, not
+7. **No function emission.** `constsOf()` extracts `pub const` values only, not
    `pub fn` function bodies. The pure functions (`should_adopt_history`,
    `send_or_queue`, `thread_kind`, `merge_and_trim_count`, `classify`) are
    compiled and their `test` blocks run by `t27run.js`, but they are NOT emitted
    to `gen/`. `chat_history.gen.ts`, `chat_room_lines.gen.ts` are header-only;
    `chat_queue.gen.ts`, `chat_thread.gen.ts`, `chat_ndjson.gen.ts`,
    `chat_limits.gen.ts` contain constants only. The host layer mirrors these
-   functions as plain JS until the compiler emits them (see `host/index.html`).
+   functions as plain JS (see `host/index.html`) until the compiler emits them.
+
+   **Compiler change required:** the `t27run.js` evaluator must expose a
+   `call(fnName, ...args)` method on the program object returned by
+   `makeProgram(ast)` (52 lines added in `scripts/vendor/t27run.js`). This
+   enables the host to invoke compiled `.t27` functions at runtime. The
+   upstream location for the evaluator is `t27-cc-verify/apps/website/public/play/t27run.js`;
+   the compiler source lives in `gHashTag/t27` (`bootstrap/src/compiler.rs`,
+   `compiler/`). The patched file sha256 is `8df6382360a665ae3496bd501993c33f70aaf39bc1a28621151c56140072560c`.
 
 7. **Reduced room_lines spec.** `room_lines.t27` is a count-only dedup/trim
    (`merge_and_trim_count` returns the line count, not the merged list). It does
