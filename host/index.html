@@ -42,19 +42,27 @@
 
 import { makeProgram } from '../scripts/vendor/t27run.js'
 
-const HISTORY_AST = await (await fetch('./gen/chat_history.ast.json')).json()
-const QUEUE_AST = await (await fetch('./gen/chat_queue.ast.json')).json()
-const THREAD_AST = await (await fetch('./gen/chat_thread.ast.json')).json()
-const ROOM_LINES_AST = await (await fetch('./gen/chat_room_lines.ast.json')).json()
-const NDJSON_AST = await (await fetch('./gen/chat_ndjson.ast.json')).json()
-const LIMITS_AST = await (await fetch('./gen/chat_limits.ast.json')).json()
+let historyProg, queueProg, threadProg, roomLinesProg, ndjsonProg, limitsProg
+try {
+  const base = window.location.origin
+  const HISTORY_AST = await (await fetch(`${base}/gen/chat_history.ast.json`)).json()
+  const QUEUE_AST = await (await fetch(`${base}/gen/chat_queue.ast.json`)).json()
+  const THREAD_AST = await (await fetch(`${base}/gen/chat_thread.ast.json`)).json()
+  const ROOM_LINES_AST = await (await fetch(`${base}/gen/chat_room_lines.ast.json`)).json()
+  const NDJSON_AST = await (await fetch(`${base}/gen/chat_ndjson.ast.json`)).json()
+  const LIMITS_AST = await (await fetch(`${base}/gen/chat_limits.ast.json`)).json()
 
-const historyProg = makeProgram(HISTORY_AST)
-const queueProg = makeProgram(QUEUE_AST)
-const threadProg = makeProgram(THREAD_AST)
-const roomLinesProg = makeProgram(ROOM_LINES_AST)
-const ndjsonProg = makeProgram(NDJSON_AST)
-const limitsProg = makeProgram(LIMITS_AST)
+  historyProg = makeProgram(HISTORY_AST)
+  queueProg = makeProgram(QUEUE_AST)
+  threadProg = makeProgram(THREAD_AST)
+  roomLinesProg = makeProgram(ROOM_LINES_AST)
+  ndjsonProg = makeProgram(NDJSON_AST)
+  limitsProg = makeProgram(LIMITS_AST)
+} catch (e) {
+  document.getElementById('hint').textContent = 'Load error: ' + e.message
+  document.getElementById('gap').textContent = 'Check console for details'
+  throw e
+}
 
 // ---- thin type adapters over program.call() (string <-> u8 array) ----
 // These convert host strings to the []const u8 the .t27 functions take.
