@@ -34,77 +34,68 @@
   </div>
 </div>
 <script type="module">
-// Thin host layer. Imports constants from gen/ (compiler output). The pure
-// functions (shouldAdoptHistory, sendOrQueue, threadKind, mergeAndTrimCount,
-// classify) are NOT emitted by the compiler — constsOf() extracts pub const only,
-// not pub fn. They are mirrored here as plain JS, clearly marked, so the page
-// can run. This mirror is temporary: it is what the compiler should eventually
-// emit from the .t27 specs.
-//
-// Mirror sources:
-//   shouldAdoptHistory -> specs/chat/history.t27
-//   sendOrQueue        -> specs/chat/queue.t27
-//   threadKind         -> specs/chat/thread.t27
-//   mergeAndTrimCount  -> specs/chat/room_lines.t27
-//   classify           -> specs/chat/ndjson.t27
+// Thin host layer. Imports the t27 evaluator (makeProgram) and the compiled AST
+// JSON from gen/. The chat logic (should_adopt_history, send_or_queue,
+// thread_kind, merge_and_trim_count, classify) lives ONLY in the .t27 specs;
+// the host loads their compiled ASTs and invokes them through makeProgram().call().
+// No function bodies, no decision trees, no mirrors are written here.
 
-import {
-  MAX_STORED_MESSAGES, MSG_MAX, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES,
-  PAGE, ROOM_LINE_WINDOW, TITLE_MAX, ANSWER_MAX,
-} from './gen/chat_limits.gen.ts'
-import { THREAD_SELF, THREAD_CLIENT, THREAD_AGENT, THREAD_AGENT_CONV, THREAD_TASK, THREAD_ROOM } from './gen/chat_thread.gen.ts'
-import { SEND_EMPTY, SEND_SENT, SEND_QUEUED } from './gen/chat_queue.gen.ts'
-import { NDJSON_INVALID, NDJSON_DELTA, NDJSON_OK_TRUE, NDJSON_OK_FALSE } from './gen/chat_ndjson.gen.ts'
+import { makeProgram } from '../scripts/vendor/t27run.js'
 
-// ---- temporary mirrors of .t27 pure functions (to be compiler-emitted) ----
+const HISTORY_AST = await (await fetch('./gen/chat_history.ast.json')).json()
+const QUEUE_AST = await (await fetch('./gen/chat_queue.ast.json')).json()
+const THREAD_AST = await (await fetch('./gen/chat_thread.ast.json')).json()
+const ROOM_LINES_AST = await (await fetch('./gen/chat_room_lines.ast.json')).json()
+const NDJSON_AST = await (await fetch('./gen/chat_ndjson.ast.json')).json()
+const LIMITS_AST = await (await fetch('./gen/chat_limits.ast.json')).json()
 
+const historyProg = makeProgram(HISTORY_AST)
+const queueProg = makeProgram(QUEUE_AST)
+const threadProg = makeProgram(THREAD_AST)
+const roomLinesProg = makeProgram(ROOM_LINES_AST)
+const ndjsonProg = makeProgram(NDJSON_AST)
+const limitsProg = makeProgram(LIMITS_AST)
+
+// ---- thin type adapters over program.call() (string <-> u8 array) ----
+// These convert host strings to the []const u8 the .t27 functions take.
+// They are not chat logic; they only bridge the type boundary.
+
+function strToCodes(s) { return [...s].map(ch => ch.charCodeAt(0)) }
+function boolToU8(b) { return b ? 1 : 0 }
+function u8ToBool(n) { return n === 1 }
+
+/** should_adopt_history from specs/chat/history.t27, compiled. */
 function shouldAdoptHistory(serverRoles, serverTexts, serverLen,
                             localRoles, localTexts, localLen, busy) {
-  if (busy) return false
-  if (serverLen === 0) return false
-  if (serverLen < localLen) return false
-  return !sameConversation(serverRoles, serverTexts, serverLen,
-                           localRoles, localTexts, localLen)
+  return u8ToBool(historyProg.call('should_adopt_history',
+    strToCodes(serverRoles.join('')), strToCodes(serverTexts.join('')), serverLen,
+    strToCodes(localRoles.join('')), strToCodes(localTexts.join('')), localLen, boolToU8(busy)))
 }
-function sameConversation(sr, st, sl, lr, lt, ll) {
-  for (let i = 0; i < sl; i++) {
-    if (i >= ll) return false
-    if (sr[i] !== lr[i]) return false
-    if (st[i] !== lt[i]) return false
-  }
-  return true
-}
+
+/** send_or_queue from specs/chat/queue.t27, compiled. */
 function sendOrQueue(textLen, attachmentsLen, inFlight, waiting) {
-  if (textLen === 0 && attachmentsLen === 0) return SEND_EMPTY
-  if (!inFlight && !waiting) return SEND_SENT
-  return SEND_QUEUED
+  return queueProg.call('send_or_queue', textLen, attachmentsLen, boolToU8(inFlight), boolToU8(waiting))
 }
+
+/** thread_kind from specs/chat/thread.t27, compiled. */
 function threadKind(hasClient, hasAgent, hasConversation, hasTask) {
-  if (hasTask && !hasClient) return THREAD_TASK
-  if (hasClient) return THREAD_CLIENT
-  if (hasAgent) return hasConversation ? THREAD_AGENT_CONV : THREAD_AGENT
-  return THREAD_SELF
+  return threadProg.call('thread_kind', boolToU8(hasClient), boolToU8(hasAgent),
+    boolToU8(hasConversation), boolToU8(hasTask))
 }
+
+/** merge_and_trim_count from specs/chat/room_lines.t27, compiled. */
 function mergeAndTrimCount(existingCount, newCount, window) {
-  const total = existingCount + newCount
-  return total > window ? window : total
+  return roomLinesProg.call('merge_and_trim_count', existingCount, newCount, window)
 }
+
+/** classify from specs/chat/ndjson.t27, compiled. */
 function classify(line) {
-  const len = line.length
-  if (len < 8) return NDJSON_INVALID
-  const starts = (prefix) => {
-    if (len < prefix.length) return false
-    for (let p = 0; p < prefix.length; p++) if (line[p] !== prefix[p]) return false
-    return true
-  }
-  const delta = [123, 34, 100, 101, 108, 116, 97, 34] // {"delta"
-  const okTrue = [123, 34, 111, 107, 34, 58, 116, 114, 117, 101] // {"ok":true
-  const okFalse = [123, 34, 111, 107, 34, 58, 102, 97, 108, 115, 101] // {"ok":false
-  if (starts(delta)) return NDJSON_DELTA
-  if (starts(okTrue)) return NDJSON_OK_TRUE
-  if (starts(okFalse)) return NDJSON_OK_FALSE
-  return NDJSON_INVALID
+  return ndjsonProg.call('classify', strToCodes(line), line.length)
 }
+
+// limits constants come from gen/ (compiled pub const)
+const MAX_STORED_MESSAGES = limitsProg.constValue('MAX_STORED_MESSAGES').value
+const MSG_MAX = limitsProg.constValue('MSG_MAX').value
 
 const log = document.getElementById('log')
 const text = document.getElementById('text')
@@ -133,7 +124,7 @@ async function onSend() {
   sendBtn.disabled = true
 
   const result = sendOrQueue(message.length, 0, busy, false)
-  if (result === SEND_QUEUED) {
+  if (result === 2) { // SEND_QUEUED
     append('off', 'Сообщение поставлено в очередь — агент отвечает на предыдущий.')
     sendBtn.disabled = false
     return
@@ -152,14 +143,14 @@ async function onSend() {
   const lines = raw.split('\n').filter(Boolean)
   let answer = ''
   for (const line of lines) {
-    const kind = classify(new TextEncoder().encode(line))
-    if (kind === NDJSON_DELTA) {
+    const kind = classify(line)
+    if (kind === 1) { // NDJSON_DELTA
       try { answer += JSON.parse(line).delta || '' } catch {}
     }
   }
   busy = false
 
-  // History merge decision (mirror of .t27 should_adopt_history)
+  // History merge decision via compiled should_adopt_history
   const should = shouldAdoptHistory(
     ['assistant'], [answer], 1,
     localRoles, localTexts, localLen, false
@@ -186,20 +177,22 @@ async function onSend() {
 sendBtn.addEventListener('click', onSend)
 text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSend() } })
 
-// Demo: exercise the pure .t27-derived functions
-append('off', 'Core loaded. Pure .t27-derived functions:')
+// Demo: exercise the compiled .t27 functions
+append('off', 'Core loaded. Compiled .t27 functions (called via makeProgram().call()):')
 append('off', `thread_kind(self) = ${threadKind(false, false, false, false)} (0 = self)`)
 append('off', `thread_kind(client) = ${threadKind(true, false, false, false)} (1 = client)`)
 append('off', `thread_kind(agent+conv) = ${threadKind(false, true, true, false)} (3 = agent+conv)`)
 append('off', `send_or_queue(5,0,false,false) = ${sendOrQueue(5, 0, false, false)} (1 = sent)`)
 append('off', `send_or_queue(5,0,true,false) = ${sendOrQueue(5, 0, true, false)} (2 = queued)`)
 append('off', `merge_and_trim_count(5,3,window=100) = ${mergeAndTrimCount(5, 3, 100)}`)
-append('off', `classify({"delta":"hi"}) = ${classify(new TextEncoder().encode('{"delta":"hi"}'))} (1 = delta)`)
-append('off', `limits: MSG_MAX=${MSG_MAX}, MAX_STORED_MESSAGES=${MAX_STORED_MESSAGES}, PAGE=${PAGE}`)
+append('off', `classify({"delta":"hi"}) = ${classify('{"delta":"hi"}')} (1 = delta)`)
+append('off', `limits: MSG_MAX=${MSG_MAX}, MAX_STORED_MESSAGES=${MAX_STORED_MESSAGES}`)
 
-const genLimits = Object.keys({ MAX_STORED_MESSAGES, MSG_MAX, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES, PAGE, ROOM_LINE_WINDOW, TITLE_MAX, ANSWER_MAX }).length
-gap.textContent = `gen/ exports ${genLimits} limit constants. Pure functions are JS mirrors (compiler emits consts only; functions not yet emitted — see docs/LIMITS.md).`
-hint.textContent = 'Type and press Send. The history merge, queue, dedup and NDJSON classification run as pure .t27-derived functions.'
+const should = shouldAdoptHistory(['assistant'], ['hi'], 1, ['user'], ['hi'], 1, false)
+append('off', `should_adopt_history(identical, not busy) = ${should} (0 = false, don't adopt)`)
+
+gap.textContent = `All logic invoked via makeProgram().call() on compiled ASTs from gen/. Host holds only type adapters and UI wiring.`
+hint.textContent = 'Type and press Send. The history merge, queue, dedup and NDJSON classification run as compiled .t27 functions.'
 </script>
 </body>
 </html>

@@ -1,7 +1,11 @@
-// tests/parity.test.mjs — parity between the old TypeScript chat logic and the
-// .t27-derived TS mirrors. The compiler emits pub const only (not pub fn), so
-// the .t27 pure functions are hand-transcribed here as TS mirrors. This is a
-// temporary bridge: the mirror is what the compiler should eventually emit.
+// tests/mirror-vs-old-ts.test.mjs — TS mirrors vs old TypeScript.
+//
+// NOTE: this compares hand-written TypeScript mirrors (transcribed from the
+// .t27 specs) against the old TypeScript. It does NOT test the compiled .t27
+// output — the compiler emits pub const only, not pub fn, so there is no
+// compiled function to call yet (t27run.js exposes makeProgram() but no public
+// call() for pub fn). Once makeProgram().call() is available for pub fn, add a
+// real parity test: compiled .t27 output vs old TypeScript.
 //
 // Each old function is copied verbatim from the player repo (999-multibots-telegraf-wt-room-mcp):
 //   agentHistory.ts   -> shouldAdoptHistory

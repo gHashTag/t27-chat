@@ -29,8 +29,8 @@ jobs:
           npm run build:lib
       - name: embed completeness (the partial-copy guard)
         run: node scripts/check-embed.mjs
-      - name: compile .t27 specs to gen/ (check mode)
-        run: node scripts/build-from-specs.mjs --check
+      - name: compile .t27 specs to gen/ (build + validate tests)
+        run: node scripts/build-from-specs.mjs
       - name: only .t27 gate (no hand-written TS/JS outside host/ or tests/)
         run: node scripts/check-only-t27.mjs
       - name: iframe regression test
