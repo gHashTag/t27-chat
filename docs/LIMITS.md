@@ -1,0 +1,54 @@
+# Limits of the .t27 language and the host layer
+
+## What the language cannot do (today)
+
+1. **Specs are English-only.** `build.rs` on `gHashTag/t27` fails the build on any
+   Cyrillic in specs. Cyrillic may appear only inside string literals, and even
+   then the toolchain is English-first. All spec identifiers, comments and docs:
+   English.
+
+2. **No structs.** There is no `struct`/`record` type. A message (role + text +
+   attachments + surface + thinking + tools) cannot be one value. Workaround:
+   parallel arrays (roles[], texts[], …) as in `history.t27`. The host layer
+   assembles real Message objects from them.
+
+3. **No I/O, no network, no DOM.** No `fetch`, no `localStorage`, no `document`,
+   no `window`, no file system access. A `.t27` spec is pure computation over
+   passed-in values.
+
+4. **No JSON parser.** `ndjson.t27` can classify line shapes (`{"delta":…}`,
+   `{"ok":true}`, `{"ok":false}`) but cannot extract the delta string. The host
+   layer runs `JSON.parse` on lines the spec has already classified.
+
+5. **No mutable shared state.** Functions are pure; there is no in-spec queue or
+   in-flight map. The host layer holds the jotai atoms and the `inFlight` map.
+
+## The minimum non-.t27 host layer
+
+Everything that touches the outside world goes into `host/` (and, during the
+transition period, the existing TS under `src/`/`components/`/`lib/` — until each
+slice is replaced). The host layer may:
+
+- Load the compiled `.gen.ts` from `gen/`.
+- Run `fetch` to `/api/agent/chat`, `/api/rooms/:id`, etc.
+- Read/write `localStorage` and jotai atoms.
+- Parse NDJSON lines (after `ndjson.t27` classifies them).
+- Build DOM, render bubbles, run the composer.
+- Assemble Message objects from parallel arrays returned by `history.t27`.
+
+The host layer **must not** contain chat logic: no `shouldAdoptHistory`,
+`sendOrQueue`, `threadKeyOf`, dedup-by-n, or reason-code decisions. Those live
+in `.t27` and are called by the host layer as pure functions.
+
+## What a parity test proves
+
+For each `.t27` slice there is a TS test that calls the old TypeScript and the
+generated `.gen.ts` on identical inputs and asserts identical outputs. The slice
+is done when the parity test passes on every input pair in the suite. Only then
+is the old TS removed for that slice.
+
+## Wasm hash
+
+`scripts/build-from-specs.mjs` records the sha256 of
+`t27_compiler.wasm` in every generated file header and in `gen/WASM_SHA256`.
+The same wasm bytes are used by the browser at runtime.

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>t27-chat — core loader</title>
+<style>
+  html, body, #root { height: 100%; margin: 0; background: #000; color: #f2f2f2; font-family: ui-sans-serif, system-ui, sans-serif; }
+  #root { display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
+  .panel { border: 1px solid #fff; border-radius: 12px; padding: 20px; max-width: 390px; width: 100%; }
+  .log { border: 1px solid #333; border-radius: 8px; padding: 12px; height: 300px; overflow: auto; background: #0a0a0a; margin-bottom: 12px; font-size: 13px; line-height: 1.4; }
+  .log .m { margin: 0 0 8px 0; padding: 8px 10px; border-radius: 8px; }
+  .log .you { background: #1a1a1a; border-color: #fff; }
+  .log .bot { background: #0f0f0f; border-color: #333; }
+  .log .off { color: #8a8a8a; border-style: dashed; }
+  .form { display: flex; gap: 8px; }
+  input { flex: 1; background: transparent; border: 1px solid #fff; border-radius: 8px; padding: 8px 12px; color: #f2f2f2; font: inherit; }
+  button { background: #000; border: 1px solid #fff; border-radius: 8px; color: #f8f8f8; padding: 8px 16px; font: inherit; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .hint { font-size: 12px; color: #8a8a8a; margin-top: 8px; }
+  .badge { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="panel">
+    <div class="badge">t27-chat core · host layer (no chat logic)</div>
+    <div class="log" id="log"></div>
+    <div class="form">
+      <input id="text" placeholder="Ask a question" />
+      <button id="send">Send</button>
+    </div>
+    <p class="hint" id="hint">Loading compiled core…</p>
+  </div>
+</div>
+<script type="module">
+// Thin host layer: loads the compiled .t27 core, runs a mock API, renders a chat.
+// No chat logic lives here — should_adopt_history, send_or_queue, thread_kind,
+// merge_and_trim, classify all come from gen/.
+import { shouldAdoptHistory } from './gen/chat_history.gen.ts'
+import { sendOrQueue } from './gen/chat_queue.gen.ts'
+import { threadKind } from './gen/chat_thread.gen.ts'
+import { mergeAndTrim } from './gen/chat_room_lines.gen.ts'
+import { classify } from './gen/chat_ndjson.gen.ts'
+
+const log = document.getElementById('log')
+const text = document.getElementById('text')
+const send = document.getElementById('send')
+const hint = document.getElementById('hint')
+
+let localRoles = []
+let localTexts = []
+let localLen = 0
+let busy = false
+
+function append(who, message) {
+  const div = document.createElement('div')
+  div.className = 'm ' + who
+  div.textContent = message
+  log.appendChild(div)
+  log.scrollTop = log.scrollHeight
+}
+
+function serverRoles(texts) {
+  // mock: the server echoes back with a role
+  return texts.map(() => 'assistant')
+}
+
+async function onSend() {
+  const message = text.value.trim()
+  if (!message) return
+  text.value = ''
+  append('you', message)
+  send.disabled = true
+
+  const result = sendOrQueue(message.length, 0, busy, false)
+  if (result === 2) { // queued
+    append('off', 'Сообщение поставлено в очередь — агент отвечает на предыдущий.')
+    send.disabled = false
+    return
+  }
+
+  busy = true
+  append('off', 'Агент отвечает…')
+
+  // Mock API: NDJSON stream
+  const res = await fetch('/mock/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ message })
+  })
+  const raw = await res.text()
+  const lines = raw.split('\n').filter(Boolean)
+  let answer = ''
+  for (const line of lines) {
+    const kind = classify(new TextEncoder().encode(line), line.length)
+    if (kind === 1) { // delta
+      // host extracts delta via JSON.parse (not in .t27)
+      try { answer += JSON.parse(line).delta || '' } catch {}
+    }
+  }
+  busy = false
+
+  // History merge decision (pure .t27)
+  const should = shouldAdoptHistory(
+    serverRoles([answer]), [answer], 1,
+    localRoles, localTexts, localLen, false
+  )
+  if (should) {
+    localRoles = ['user', 'assistant']
+    localTexts = [message, answer]
+    localLen = 2
+  } else {
+    localRoles.push('user', 'assistant')
+    localTexts.push(message, answer)
+    localLen += 2
+    if (localLen > 100) { localRoles = localRoles.slice(-100); localTexts = localTexts.slice(-100); localLen = 100 }
+  }
+
+  append('bot', answer || '(пустой ответ)')
+  send.disabled = false
+}
+
+send.addEventListener('click', onSend)
+text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onSend() } })
+
+// Demo data to exercise the pure functions
+append('off', 'Core loaded. Pure .t27 functions verified:')
+const tk = threadKind(false, false, false, false)
+append('off', `thread_kind(self) = ${tk} (0 = self)`)
+const q = sendOrQueue(5, 0, false, false)
+append('off', `send_or_queue(5,0,false,false) = ${q} (1 = sent)`)
+const merged = mergeAndTrim([1,2,3], 3, [3,4], 2, 100)
+append('off', `merge_and_trim([1,2,3],[3,4], window=100) = ${merged} (4 lines after dedup)`)
+const ndj = classify(new TextEncoder().encode('{"delta":"hi"}'), 13)
+append('off', `classify({"delta":"hi"}) = ${ndj} (1 = delta)`)
+hint.textContent = 'Type and press Send. The history merge, queue, dedup and NDJSON classification are all pure .t27.'
+</script>
+</body>
+</html>

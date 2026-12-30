@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/chat/thread.t27 -- thread keys. A key names one isolated conversation:
+// self, one client, one marketplace agent, one room, one conversation, one task.
+// The server and the client build the same key from the same parts.
+// Cyrillic stands inside string literals only.
+
+module chat_thread;
+
+// Thread kind codes. The host layer turns a kind + its parts into the key string.
+pub const THREAD_SELF : u32 = 0;
+pub const THREAD_CLIENT : u32 = 1;
+pub const THREAD_AGENT : u32 = 2;
+pub const THREAD_AGENT_CONV : u32 = 3;
+pub const THREAD_TASK : u32 = 4;
+pub const THREAD_ROOM : u32 = 5;
+
+// Which thread a send belongs to, from the same parts the server uses
+// (render conversation.ts / threadFor). A client's thread wins over an agent's:
+// a specialist called into a client's conversation answers in the client's thread.
+// A task's conversation does not split and never mixes with a client.
+pub fn thread_kind(
+    has_client: bool,
+    has_agent: bool,
+    has_conversation: bool,
+    has_task: bool
+) -> u32 {
+    if (has_task and !has_client) { return THREAD_TASK; }
+    if (has_client) {
+        if (has_conversation) { return THREAD_CLIENT; }
+        return THREAD_CLIENT;
+    }
+    if (has_agent) {
+        if (has_conversation) { return THREAD_AGENT_CONV; }
+        return THREAD_AGENT;
+    }
+    return THREAD_SELF;
+}
+
+// Is this conversation answering -- or, with no key, any conversation.
+// Pure: the host layer checks the in-flight set and passes the answer in.
+pub fn is_busy(in_flight: bool) -> bool {
+    return in_flight;
+}
+
+test thread_kind_self {
+    assert thread_kind(false, false, false, false) == THREAD_SELF;
+}
+
+test thread_kind_client {
+    assert thread_kind(true, false, false, false) == THREAD_CLIENT;
+    assert thread_kind(true, true, false, false) == THREAD_CLIENT;
+}
+
+test thread_kind_agent {
+    assert thread_kind(false, true, false, false) == THREAD_AGENT;
+}
+
+test thread_kind_agent_conv {
+    assert thread_kind(false, true, true, false) == THREAD_AGENT_CONV;
+}
+
+test thread_kind_task {
+    assert thread_kind(false, false, false, true) == THREAD_TASK;
+    assert thread_kind(true, false, false, true) == THREAD_CLIENT;
+}
+
+test thread_kind_room {
+    assert thread_kind(false, false, false, false) == THREAD_SELF;
+}

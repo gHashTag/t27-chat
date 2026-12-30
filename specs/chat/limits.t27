@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/chat/limits.t27 -- fixed limits for the chat core: message size, history trim,
+// attachment count and size. Pure constants, no logic.
+// Cyrillic stands inside string literals only.
+
+module chat_limits;
+
+// How many messages the local history keeps. The fresh end matters most;
+// older turns drop off the tail on write.
+pub const MAX_STORED_MESSAGES : u32 = 100;
+
+// How many attachments one message may carry.
+pub const MAX_ATTACHMENTS : u32 = 4;
+
+// Maximum size of one attachment, bytes (100 MB = 104857600).
+pub const MAX_ATTACHMENT_BYTES : u32 = 104857600;
+
+// How many room lines the reader keeps before trimming to the window.
+pub const PAGE : u32 = 25;
+
+// Room lines kept after dedup and trim = PAGE * 4.
+pub const ROOM_LINE_WINDOW : u32 = PAGE * 4;
+
+// Maximum length of one reader message, characters.
+pub const MSG_MAX : u32 = 600;
+
+// Maximum length of one answer, characters.
+pub const ANSWER_MAX : u32 = 1200;
+
+// Maximum length of a title, characters.
+pub const TITLE_MAX : u32 = 120;
+
+// Is a message length acceptable to send?
+pub fn msg_ok(len: u32) -> bool {
+    return len >= 1 and len <= MSG_MAX;
+}
+
+// Is an attachment count acceptable?
+pub fn attachments_ok(count: u32) -> bool {
+    return count >= 0 and count <= MAX_ATTACHMENTS;
+}
+
+// Is one attachment size acceptable?
+pub fn attachment_size_ok(bytes: u32) -> bool {
+    return bytes > 0 and bytes <= MAX_ATTACHMENT_BYTES;
+}
+
+test msg_ok_edges {
+    assert !msg_ok(0);
+    assert msg_ok(1);
+    assert msg_ok(MSG_MAX);
+    assert !msg_ok(MSG_MAX + 1);
+}
+
+test attachments_ok_edges {
+    assert attachments_ok(0);
+    assert attachments_ok(MAX_ATTACHMENTS);
+    assert !attachments_ok(MAX_ATTACHMENTS + 1);
+}
+
+test attachment_size_ok_edges {
+    assert attachment_size_ok(1);
+    assert attachment_size_ok(MAX_ATTACHMENT_BYTES);
+    assert !attachment_size_ok(0);
+    assert !attachment_size_ok(MAX_ATTACHMENT_BYTES + 1);
+}
+
+test limits_are_sane {
+    assert MAX_STORED_MESSAGES >= 10;
+    assert MAX_ATTACHMENTS >= 1;
+    assert MAX_ATTACHMENT_BYTES >= 1024;
+    assert PAGE >= 1;
+    assert MSG_MAX >= 10;
+    assert ANSWER_MAX > MSG_MAX;
+}
